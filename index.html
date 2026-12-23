@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>EE3012 Breadboard Lab</title>
+<meta name="claude:search" content="An interactive breadboard and circuit simulator for six EE3012 Electronics II lab experiments. Place and move parts on an 830-point board, check the wiring against the handout circuit, and read a multimeter, oscilloscope and Bode plot. Includes schematics, build steps and review answers in Turkish. Similar to Fritzing or Tinkercad Circuits with a SPICE engine.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>:root{color-scheme:light dark;--bg:light-dark(#dfe2e5,#141517);--panel:light-dark(#fff,#1e2023);--ink:light-dark(#15171a,#eceef0);--soft:light-dark(#565c63,#a4abb3);--line:light-dark(#c3c8cd,#363a3f);--key:light-dark(#d64500,#ff7a3c);--ok:light-dark(#0b6b57,#4fd0b0);--bad:light-dark(#b3142a,#ff8290);--board:light-dark(#fbfaf5,#e9e7df);--hole:#3b3d40;--ch1:#ffd21f;--ch2:#3fd2ff;--sel:light-dark(#15171a,#eceef0);--selink:light-dark(#fff,#141517)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 11px;min-height:36px}
+button:hover{border-color:var(--ink)}button:disabled{opacity:.42;cursor:default;border-color:var(--line)}
+:focus-visible{outline:3px solid var(--key);outline-offset:1px}
+[aria-pressed=true],[aria-selected=true],[aria-current=true]{background:var(--sel);color:var(--selink);border-color:var(--sel)}
+select,input[type=text],input[type=number]{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:5px 9px;min-height:36px}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+h1{font-size:21px;line-height:1.1;margin:0;font-weight:700;letter-spacing:-.01em}
+#exps{display:flex;flex-wrap:wrap;gap:4px}
+#exps button{border-color:transparent;padding:6px 8px}
+.pick span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.pick{display:flex;position:relative;align-items:center;gap:7px;color:var(--soft)}.pick select{color:var(--ink);max-width:260px}
+#engine{display:flex;margin-left:auto}#engine button:first-child{border-radius:7px 0 0 7px}#engine button:last-child{border-radius:0 7px 7px 0;border-left:0}
+main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;padding:14px 16px 28px;align-items:start;max-width:1900px;margin:auto}
+[hidden]{display:none!important}
+#tip{margin:0 0 10px;padding:8px 8px 8px 14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+#tools{display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px;margin-bottom:8px;--ico:var(--ink)}
+#tools button{flex:1 0 auto;min-width:44px;border-color:transparent;padding:5px 2px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;line-height:1.2;touch-action:pan-x;user-select:none;-webkit-user-select:none;cursor:grab}#tools [data-tool=""],#tools [data-tool=DMM]{cursor:pointer}
+#tools svg{width:36px;height:27px;pointer-events:none}#tools [aria-pressed=true]{--ico:var(--selink)}
+#acts{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:8px;justify-content:space-between}#modes,#hist,#modes span{display:flex}#modes,#hist{gap:6px}#modes span button:first-child{border-radius:7px 0 0 7px}#modes span button:last-child{border-radius:0 7px 7px 0;border-left:0}#tip button{flex:none}
+#verdict{display:flex;gap:12px;align-items:center;height:36px;margin-bottom:8px;white-space:nowrap;overflow:hidden}#verdict b{flex:none}#verdict .note{overflow:hidden;text-overflow:ellipsis}#verdict button{min-height:34px;padding:3px 10px}
+#chips{display:flex;gap:5px;overflow-x:auto;scrollbar-width:thin;height:52px;align-items:flex-start;margin-bottom:6px}#chips button{flex:none;padding:4px 10px;touch-action:pan-x;cursor:grab;user-select:none;-webkit-user-select:none}
+#issues p{margin:0 2px 4px}#issues ul{margin:0 2px 8px;padding:0;list-style:none}#issues li button{background:none;border:0;padding:3px 0;min-height:0;text-align:left;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+#verdict b{font-weight:650}#verdict .ok{color:var(--ok)}#verdict .bad{color:var(--bad)}
+#boardwrap{overflow-x:auto;border-radius:10px;background:light-dark(#2f5d73,#1d3a48);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+#boardin{position:relative}
+#board{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+#board text{font-family:inherit;pointer-events:none}
+#board [data-p]{cursor:grab}#board [data-p].sel{touch-action:none}#board.placing,#board.placing [data-p]{cursor:crosshair;touch-action:none}
+#ctx{position:absolute;display:flex;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:9px;overflow:hidden;box-shadow:0 5px 18px #0006;width:max-content}#ctx button{border:0;border-radius:0;min-height:38px;padding:6px 12px}#ctx .del{color:var(--bad);font-weight:650}
+#toast{position:fixed;left:0;right:0;margin:auto;width:max-content;bottom:max(14px,env(safe-area-inset-bottom));z-index:9;background:var(--sel);color:var(--selink);border-radius:10px;padding:8px 10px 8px 16px;display:flex;gap:14px;align-items:center;max-width:calc(100vw - 24px);box-shadow:0 6px 22px #0006}#toast span{padding:6px 0}#toast button{background:none;border-color:currentColor;color:inherit;flex:none}
+#hint{min-height:24px;margin:7px 2px;color:var(--soft)}#hint b{color:var(--ink)}
+#inspector{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+#inspector:empty{display:none}#inspector label{display:flex;gap:6px;align-items:center;color:var(--soft)}#inspector input[type=text]{width:92px;color:var(--ink)}#inspector p{margin:0;width:100%}.vals{display:flex;flex-wrap:wrap;gap:4px}.vals button{min-height:32px;padding:3px 9px}
+#desk{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#tabs{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:6px 6px 0;gap:2px}
+#tabs button{flex:none;border:0;border-radius:7px 7px 0 0;background:none;padding:7px 9px}#tabs button[aria-selected=true]{background:var(--sel)}
+#panel{padding:14px}#panel h2{font-size:17px;margin:0 0 8px;line-height:1.25}#panel h3{font-size:15px;margin:18px 0 6px}#panel p{margin:0 0 10px;max-width:70ch}
+.scroll,#boardwrap{overflow-x:auto;scrollbar-width:thin}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{font-weight:600;text-align:left;color:var(--soft)}th,td{padding:5px 10px 5px 0;border-bottom:1px solid var(--line);white-space:nowrap}td.n,th.n{text-align:right}
+tr[data-net]:hover,tr[data-part]:hover{background:light-dark(#f3f4f5,#282b2f)}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px}.row label{display:flex;gap:6px;align-items:center;color:var(--soft)}.row input[type=text]{width:96px;color:var(--ink)}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:4px 14px;margin:10px 0}.big div{border-top:2px solid var(--ink);padding-top:4px}.big span{display:block;color:var(--soft);font-size:13px}.big b{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{color:var(--soft)}.warn{color:var(--bad)}
+svg.plot{display:block;width:100%}svg.plot text{font-size:13px;fill:var(--soft)}
+#scope{background:#0b0e10;border-radius:8px;display:block;width:100%}
+#sch{display:block}#sch .c{stroke:var(--ink);stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}#sch text{fill:var(--ink)}#sch .net{fill:var(--key)}#sch .volt{fill:var(--soft)}#sch [data-part]{cursor:pointer}#sch .on .c,#sch .c.on{stroke:var(--key);stroke-width:3}#sch .off{opacity:.3}
+ol.steps{margin:0;padding:0;list-style:none}ol.steps li{border-bottom:1px solid var(--line);padding:6px 0;display:flex;gap:10px;align-items:flex-start}ol.steps li.on{background:light-dark(#fff0e8,#33231a)}ol.steps input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--key)}ol.steps .t{flex:1;cursor:pointer}
+.bands{display:inline-flex;gap:2px;vertical-align:-2px;margin-left:5px}.bands i{width:7px;height:15px;border-radius:1px;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 10px}.chips button{padding:4px 9px;min-height:32px}
+details{border-bottom:1px solid var(--line);padding:9px 0}summary{cursor:pointer;font-weight:600}details p{margin:7px 0 0}
+ul.tips{margin:0 0 14px;padding-left:18px}ul.tips li{margin-bottom:5px}
+input[type=range]{accent-color:var(--key);width:100%;max-width:340px}
+@media(max-width:1020px){main{grid-template-columns:minmax(0,1fr)}#engine{margin-left:0}}
+@media(min-width:1021px) and (max-width:1340px){#tools button{font-size:12px;min-width:38px;padding:5px 1px 4px}#tools svg{width:32px;height:24px}}
+@media(max-width:600px){header{padding:9px 12px;gap:8px 12px}#exps{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;order:3;width:100%}#exps button{flex:none}h1{flex:1}.pick select{max-width:200px}main{padding:10px 10px 24px}button{min-height:42px}#tools{scrollbar-width:none}#tools button{flex:none;min-width:58px}#bench{display:flex;flex-direction:column}#acts{display:contents}#modes{margin-bottom:6px}#modes button{padding:6px 9px;font-size:14px;white-space:nowrap}#hist{order:1;margin-top:8px}#hist button{flex:1;padding:6px 4px}#hint{order:2}#inspector{order:4}#verdict{margin-bottom:4px}#issues{order:3}#chips{flex:none}#boardwrap{flex:none}#tip{font-size:14px;line-height:1.4}th,td{padding-right:8px;font-size:14px}input,select{font-size:16px!important}#ctx button{min-height:44px;padding:6px 14px}}
+@media(prefers-reduced-motion:no-preference){button{transition:border-color .12s}}
+
+#ltbar{margin:10px 14px 0;color:var(--soft);font-variant-numeric:tabular-nums}#ltbar.bad{color:var(--bad)}#ltbar.ok{color:var(--good,var(--soft))}
+</style>
+</head>
+<body>
+<header>
+  <h1>Breadboard Lab</h1>
+  <nav id="exps" aria-label="Deneyler"></nav>
+  <label class="pick"><span>Devre</span><select id="variant"></select></label>
+  <div id="engine" role="group" aria-label="Simülasyon motoru">
+    <button id="eng-js" type="button">Dahili motor</button><button id="eng-lt" type="button">LTspice</button>
+  </div>
+</header>
+<main>
+  <section id="bench" aria-label="Breadboard">
+    <p id="tip" hidden><span><b>Ekle:</b> parçayı listeden tahtaya sürükle. <b>Taşı:</b> parçayı ya da ucunu sürükle. <b>Sil:</b> parçaya dokun, Sil'e bas.</span><button type="button" data-act="tip">Anladım</button></p>
+    <div id="tools" role="toolbar" aria-label="Parçalar"></div>
+    <div id="acts"><div id="modes"></div><div id="hist"></div></div>
+    <div id="verdict" role="status"></div>
+    <div id="chips" aria-label="Takılacak parçalar" hidden></div>
+    <div id="boardwrap"><div id="boardin"><svg id="board" xmlns="http://www.w3.org/2000/svg"></svg><div id="ctx" role="toolbar" aria-label="Seçili parça" hidden></div></div></div>
+    <div id="hint"></div>
+    <div id="issues"></div>
+    <div id="inspector"></div>
+  </section>
+  <section id="desk" aria-label="Aletler">
+    <div id="tabs" role="tablist"></div>
+    <p id="ltbar" role="status" hidden></p>
+    <div id="panel" role="tabpanel"></div>
+  </section>
+</main>
+<div id="toast" role="status" hidden></div>
+<script id="engine-src">/* EE3012 Breadboard Lab - simulation engine.
+   Modified nodal analysis: DC operating point, AC sweep, transient.
+   Devices: R, C, V, diode, Gummel-Poon BJT, level-1 MOSFET (BS107 subcircuit).
+   Runs unchanged in Node and in the browser. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Engine = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  /* ---------- model cards: the same text goes to LTspice ---------- */
+  const MODEL_TEXT = {
+    BC547B: '.model BC547B NPN(IS=2.39E-14 NF=1.008 ISE=3.545E-15 NE=1.541 BF=294.3 IKF=0.1357 VAF=63.2 NR=1.004 ISC=6.272E-14 NC=1.243 BR=7.946 IKR=0.1144 VAR=25.9 RB=1 IRB=1.00E-06 RBM=1 RE=0.4683 RC=0.85 XTB=0 EG=1.11 XTI=3 CJE=1.358E-11 VJE=0.65 MJE=0.3279 TF=4.391E-10 XTF=120 VTF=2.643 ITF=0.7495 PTF=0 CJC=3.728E-12 VJC=0.3997 MJC=0.2955 XCJC=0.6193 TR=1.00E-32 CJS=0 VJS=0.75 MJS=0.333 FC=0.9579 Vceo=45 Icrating=100m mfg=NXP)',
+    BC556B: '.model BC556B PNP(IS=3.83E-14 NF=1.008 ISE=1.22E-14 NE=1.528 BF=344.4 IKF=0.08039 VAF=21.11 NR=1.005 ISC=2.85E-13 NC=1.28 BR=14.84 IKR=0.047 VAR=32.02 RB=1 IRB=1.00E-06 RBM=1 RE=0.6202 RC=0.5713 XTB=0 EG=1.11 XTI=3 CJE=1.23E-11 VJE=0.6106 MJE=0.378 TF=5.60E-10 XTF=3.414 VTF=5.23 ITF=0.1483 PTF=0 CJC=1.08E-11 VJC=0.1022 MJC=0.3563 XCJC=0.6288 TR=1.00E-32 CJS=0 VJS=0.75 MJS=0.333 FC=0.8027 Vceo=65 Icrating=100m mfg=NXP)',
+    '2N2222': '.model 2N2222 NPN(IS=1E-14 VAF=100 BF=200 IKF=0.3 XTB=1.5 BR=3 CJC=8E-12 CJE=25E-12 TR=100E-9 TF=400E-12 ITF=1 VTF=2 XTF=3 RB=10 RC=.3 RE=.2 Vceo=30 Icrating=800m mfg=NXP)',
+    BS107: ['.SUBCKT BS107P 3 4 5', 'M1 3 2 5 5 MN0124', 'RG 4 2 225', 'RL 3 5 2.4E7', 'C1 2 5 60E-12', 'C2 3 2 2E-12', 'D1 5 3 DN0124',
+      '.MODEL MN0124 NMOS VTO=1.55 RS=1.6 RD=9 IS=1E-15 KP=1.077 CBD=36E-12 PB=1 LAMBDA=0', '.MODEL DN0124 D IS=3.071E-12 N=1.026 RS=0.511', '.ENDS BS107P'].join('\n')
+  };
+  const SUF = { t: 1e12, g: 1e9, meg: 1e6, k: 1e3, m: 1e-3, u: 1e-6, 'µ': 1e-6, 'μ': 1e-6, n: 1e-9, p: 1e-12, f: 1e-15 };
+  function num(s) {
+    const m = /^\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(meg|[tgkmunpfµμ])?/i.exec(String(s));
+    if (!m) return NaN;
+    return parseFloat(m[1]) * (m[2] ? SUF[m[2].toLowerCase()] : 1);
+  }
+  function params(text) {
+    const o = {}; let m; const re = /([A-Za-z]+)\s*=\s*([-+.\dEe]+[a-zA-Z]*)/g;
+    while ((m = re.exec(text))) o[m[1].toUpperCase()] = num(m[2]);
+    return o;
+  }
+  const BJT = {};
+  for (const n of ['BC547B', 'BC556B', '2N2222']) {
+    BJT[n] = Object.assign({ IS: 1e-16, BF: 100, NF: 1, BR: 1, NR: 1, ISE: 0, NE: 1.5, ISC: 0, NC: 2, RB: 0, RC: 0, RE: 0, CJE: 0, VJE: .75, MJE: .33, CJC: 0, VJC: .75, MJC: .33, XCJC: 1, TF: 0, XTF: 0, ITF: 0, TR: 0, FC: .5, XTB: 0, EG: 1.11, XTI: 3 }, params(MODEL_TEXT[n]));
+    BJT[n].type = / PNP/.test(MODEL_TEXT[n]) ? -1 : 1;
+  }
+  const MOS = Object.assign({ PHI: .6, MJ: .5, FC: .5, W: 1e-4, L: 1e-4 }, params(/\.MODEL MN0124.*/.exec(MODEL_TEXT.BS107)[0]));
+  const DIO = Object.assign({ EG: 1.11, XTI: 3 }, params(/\.MODEL DN0124.*/.exec(MODEL_TEXT.BS107)[0]));
+
+  const K = 1.3806503e-23, Q = 1.602176462e-19, T0 = 300.15, GMIN = 1e-12;
+
+  /* ---------- temperature ---------- */
+  function bjtAt(m, T) {
+    const vt = K * T / Q, r = T / T0, fl = Math.log(r) * m.XTI + (r - 1) * m.EG / vt, f = Math.exp(fl), bf = Math.pow(r, m.XTB);
+    return Object.assign({}, m, { vt, IS: m.IS * f, BF: m.BF * bf, BR: m.BR * bf, ISE: m.ISE * Math.exp(fl / m.NE) / bf, ISC: m.ISC * Math.exp(fl / m.NC) / bf });
+  }
+  function mosAt(m, T) {
+    const eg = t => 1.16 - 7.02e-4 * t * t / (t + 1108), vt = K * T / Q, f2 = T / T0;
+    const arg = -eg(T) * Q / (2 * K * T) + 1.1150877 * Q / (2 * K * T0);
+    const pbf = -2 * vt * (1.5 * Math.log(f2) + arg);
+    const phi = f2 * m.PHI + pbf;
+    return Object.assign({}, m, { vt, beta: m.KP / Math.pow(f2, 1.5) * m.W / m.L, vth: m.VTO + .5 * (eg(T0) - eg(T)) + .5 * (phi - m.PHI), IS: m.IS * Math.exp(-eg(T) / vt + eg(T0) / (K * T0 / Q)), PB: f2 * m.PB + pbf });
+  }
+  function dioAt(m, T) {
+    const vt = K * T / Q, r = T / T0;
+    return Object.assign({}, m, { vt, IS: m.IS * Math.exp((r - 1) * m.EG / (m.N * vt) + m.XTI / m.N * Math.log(r)) });
+  }
+
+  /* ---------- junction helpers ---------- */
+  function pnjlim(vn, vo, vt, vc) {
+    if (vn > vc && Math.abs(vn - vo) > 2 * vt) {
+      if (vo > 0) { const a = 1 + (vn - vo) / vt; return a > 0 ? vo + vt * Math.log(a) : vc; }
+      return vt * Math.log(vn / vt);
+    }
+    return vn;
+  }
+  const lexp = x => x > 80 ? Math.exp(80) * (1 + x - 80) : Math.exp(x);
+  function depl(v, cj, vj, mj, fc) {           // [charge, capacitance]
+    if (!cj) return [0, 0];
+    const lim = fc * vj;
+    if (v < lim) { const a = 1 - v / vj, s = Math.pow(a, -mj); return [vj * cj * (1 - a * s) / (1 - mj), cj * s]; }
+    const f1 = vj * (1 - Math.pow(1 - fc, 1 - mj)) / (1 - mj), f2 = Math.pow(1 - fc, 1 + mj), f3 = 1 - fc * (1 + mj);
+    return [cj * f1 + cj / f2 * (f3 * (v - lim) + mj / (2 * vj) * (v * v - lim * lim)), cj / f2 * (f3 + mj * v / vj)];
+  }
+
+  /* Gummel-Poon large-signal evaluation */
+  function gp(m, vbe, vbc, gmin) {
+    const e1 = lexp(vbe / (m.NF * m.vt)), e2 = lexp(vbc / (m.NR * m.vt));
+    const cbe = m.IS * (e1 - 1) + gmin * vbe, gbe = m.IS * e1 / (m.NF * m.vt) + gmin;
+    const cbc = m.IS * (e2 - 1) + gmin * vbc, gbc = m.IS * e2 / (m.NR * m.vt) + gmin;
+    let cben = 0, gben = 0, cbcn = 0, gbcn = 0;
+    if (m.ISE) { const e = lexp(vbe / (m.NE * m.vt)); cben = m.ISE * (e - 1); gben = m.ISE * e / (m.NE * m.vt); }
+    if (m.ISC) { const e = lexp(vbc / (m.NC * m.vt)); cbcn = m.ISC * (e - 1); gbcn = m.ISC * e / (m.NC * m.vt); }
+    const ova = m.VAF ? 1 / m.VAF : 0, ovb = m.VAR ? 1 / m.VAR : 0, oik = m.IKF ? 1 / m.IKF : 0, oikr = m.IKR ? 1 / m.IKR : 0;
+    const q1 = 1 / (1 - ova * vbc - ovb * vbe), q2 = oik * cbe + oikr * cbc, sq = Math.sqrt(Math.max(1e-12, 1 + 4 * q2));
+    const qb = q1 * (1 + sq) / 2, dqe = q1 * (qb * ovb + oik * gbe / sq), dqc = q1 * (qb * ova + oikr * gbc / sq);
+    const it = (cbe - cbc) / qb;
+    return {
+      ic: it - cbc / m.BR - cbcn, ib: cbe / m.BF + cben + cbc / m.BR + cbcn,
+      ice: (gbe - it * dqe) / qb, icc: (-gbc - it * dqc) / qb - gbc / m.BR - gbcn,
+      ibe: gbe / m.BF + gben, ibc: gbc / m.BR + gbcn,
+      cbe, gbe, cbc, gbc, qb, dqe, dqc
+    };
+  }
+  function gpq(m, d, vbe, vbc) {               // charges and capacitances
+    let i = d.cbe, g = d.gbe, gc = 0;
+    if (m.TF && vbe > 0) {
+      let a = 0, a2 = 0, a3 = 0; const ovtf = m.VTF ? 1 / (1.44 * m.VTF) : 0;
+      if (m.XTF) {
+        a = m.XTF * (ovtf ? lexp(vbc * ovtf) : 1); a2 = a;
+        if (m.ITF) { const t = d.cbe / (d.cbe + m.ITF); a *= t * t; a2 = a * (3 - 2 * t); }
+        a3 = d.cbe * a * ovtf;
+      }
+      i = d.cbe * (1 + a) / d.qb; g = (d.gbe * (1 + a2) - i * d.dqe) / d.qb; gc = m.TF * (a3 - i * d.dqc) / d.qb;
+    }
+    const je = depl(vbe, m.CJE, m.VJE, m.MJE, m.FC), jc = depl(vbc, m.CJC * m.XCJC, m.VJC, m.MJC, m.FC);
+    return { qbe: m.TF * i + je[0], cbe: m.TF * g + je[1], cbec: gc, qbc: m.TR * d.cbc + jc[0], cbc: m.TR * d.gbc + jc[1] };
+  }
+
+  /* ---------- compile ---------- */
+  function compile(net) {
+    const T = (net.temp === undefined ? 27 : net.temp) + 273.15, map = new Map(), names = [];
+    const node = s => { s = String(s); if (s === '0') return -1; if (!map.has(s)) { map.set(s, names.length); names.push(s); } return map.get(s); };
+    const R = [], C = [], V = [], B = [], M = [], D = [];
+    const res = (name, a, b, r) => R.push({ name, a, b, g: 1 / Math.max(r, 1e-6) });
+    for (const e of net.elements) e.nodes.forEach(node);
+    const ext = names.length;
+    for (const e of net.elements) {
+      const n = e.nodes.map(node);
+      if (e.type === 'R') res(e.name, n[0], n[1], e.value);
+      else if (e.type === 'C') C.push({ name: e.name, a: n[0], b: n[1], c: e.value });
+      else if (e.type === 'V') V.push({ name: e.name, a: n[0], b: n[1], dc: e.dc || 0, sin: e.sin || null, ac: e.ac || 0 });
+      else if (e.type === 'Q') {
+        const m = bjtAt(BJT[e.model], T), k = e.name + '#', ci = m.RC ? node(k + 'c') : n[0], bi = m.RB ? node(k + 'b') : n[1], ei = m.RE ? node(k + 'e') : n[2];
+        if (m.RC) res(k + 'rc', n[0], ci, m.RC); if (m.RB) res(k + 'rb', n[1], bi, m.RB); if (m.RE) res(k + 're', n[2], ei, m.RE);
+        B.push({ name: e.name, m, s: m.type, b: n[1], ci, bi, ei, vbe: 0, vbc: 0, vce: m.IS, crit: m.NF * m.vt * Math.log(m.NF * m.vt / (Math.SQRT2 * m.IS)) });
+      } else if (e.type === 'M') {
+        const m = mosAt(MOS, T), d = dioAt(DIO, T), k = e.name + '#', g2 = node(k + 'g'), di = node(k + 'd'), si = node(k + 's'), dk = node(k + 'k');
+        res(k + 'rg', n[1], g2, 225); res(k + 'rl', n[0], n[2], 2.4e7);
+        C.push({ name: k + 'c1', a: g2, b: n[2], c: 60e-12 }, { name: k + 'c2', a: n[0], b: g2, c: 2e-12 });
+        res(k + 'rd', n[0], di, m.RD); res(k + 'rs', n[2], si, m.RS);
+        M.push({ name: e.name, m, g: g2, d: di, s: si, b: n[2], dx: n[0], sx: n[2], vbd: 0, vbs: 0 });
+        res(k + 'rdio', n[2], dk, d.RS); D.push({ name: k + 'd1', m: d, a: dk, k: n[0], v: 0, crit: d.N * d.vt * Math.log(d.N * d.vt / (Math.SQRT2 * d.IS)) });
+      }
+    }
+    const nn = names.length;
+    V.forEach((v, i) => { v.i = nn + i; });
+    return { names, map, nn, ext, n: nn + V.length, R, C, V, B, M, D, T };
+  }
+
+  /* ---------- dense LU with partial pivoting ---------- */
+  function solve(A, b, n) {
+    for (let k = 0; k < n; k++) {
+      let p = k, mx = Math.abs(A[k * n + k]);
+      for (let i = k + 1; i < n; i++) { const a = Math.abs(A[i * n + k]); if (a > mx) { mx = a; p = i; } }
+      if (!(mx > 1e-30)) return false;
+      if (p !== k) { for (let j = k; j < n; j++) { const t = A[k * n + j]; A[k * n + j] = A[p * n + j]; A[p * n + j] = t; } const t = b[k]; b[k] = b[p]; b[p] = t; }
+      const d = 1 / A[k * n + k];
+      for (let i = k + 1; i < n; i++) {
+        const f = A[i * n + k] * d; if (f === 0) continue;
+        for (let j = k + 1; j < n; j++) A[i * n + j] -= f * A[k * n + j];
+        b[i] -= f * b[k];
+      }
+    }
+    for (let i = n - 1; i >= 0; i--) { let s = b[i]; for (let j = i + 1; j < n; j++) s -= A[i * n + j] * b[j]; b[i] = s / A[i * n + i]; }
+    return true;
+  }
+  function csolve(Ar, Ai, br, bi, n) {
+    for (let k = 0; k < n; k++) {
+      let p = k, mx = 0;
+      for (let i = k; i < n; i++) { const a = Math.hypot(Ar[i * n + k], Ai[i * n + k]); if (a > mx) { mx = a; p = i; } }
+      if (!(mx > 1e-30)) return false;
+      if (p !== k) {
+        for (let j = k; j < n; j++) { let t = Ar[k * n + j]; Ar[k * n + j] = Ar[p * n + j]; Ar[p * n + j] = t; t = Ai[k * n + j]; Ai[k * n + j] = Ai[p * n + j]; Ai[p * n + j] = t; }
+        let t = br[k]; br[k] = br[p]; br[p] = t; t = bi[k]; bi[k] = bi[p]; bi[p] = t;
+      }
+      const pr = Ar[k * n + k], pi = Ai[k * n + k], dd = pr * pr + pi * pi;
+      for (let i = k + 1; i < n; i++) {
+        const ar = Ar[i * n + k], ai = Ai[i * n + k]; if (ar === 0 && ai === 0) continue;
+        const fr = (ar * pr + ai * pi) / dd, fi = (ai * pr - ar * pi) / dd;
+        for (let j = k + 1; j < n; j++) { const xr = Ar[k * n + j], xi = Ai[k * n + j]; Ar[i * n + j] -= fr * xr - fi * xi; Ai[i * n + j] -= fr * xi + fi * xr; }
+        br[i] -= fr * br[k] - fi * bi[k]; bi[i] -= fr * bi[k] + fi * br[k];
+      }
+    }
+    for (let i = n - 1; i >= 0; i--) {
+      let sr = br[i], si = bi[i];
+      for (let j = i + 1; j < n; j++) { sr -= Ar[i * n + j] * br[j] - Ai[i * n + j] * bi[j]; si -= Ar[i * n + j] * bi[j] + Ai[i * n + j] * br[j]; }
+      const pr = Ar[i * n + i], pi = Ai[i * n + i], dd = pr * pr + pi * pi;
+      br[i] = (sr * pr + si * pi) / dd; bi[i] = (si * pr - sr * pi) / dd;
+    }
+    return true;
+  }
+
+  /* ---------- device loading ----------
+     tr = null for DC, or {k, hist:Map-like array} for transient (k = 2/h trap, 1/h BE) */
+  function stamps(ckt) {
+    const n = ckt.n, A = new Float64Array(n * n), b = new Float64Array(n);
+    return {
+      n, A, b,
+      clear() { A.fill(0); b.fill(0); },
+      g(i, j, g) { if (i >= 0) { A[i * n + i] += g; if (j >= 0) A[i * n + j] -= g; } if (j >= 0) { A[j * n + j] += g; if (i >= 0) A[j * n + i] -= g; } },
+      // transconductance: current g*(v[cp]-v[cm]) flows p -> m
+      gm(p, m, cp, cm, g) { if (p >= 0) { if (cp >= 0) A[p * n + cp] += g; if (cm >= 0) A[p * n + cm] -= g; } if (m >= 0) { if (cp >= 0) A[m * n + cp] -= g; if (cm >= 0) A[m * n + cm] += g; } },
+      i(p, m, i) { if (p >= 0) b[p] -= i; if (m >= 0) b[m] += i; }
+    };
+  }
+  const vat = (x, i) => i < 0 ? 0 : x[i];
+
+  function mosEval(m, vgs, vds) {              // returns id, gm, gds for vds >= 0
+    const o = vgs - m.vth; if (o <= 0) return [0, 0, 0];
+    const l = 1 + m.LAMBDA * vds;
+    if (o <= vds) return [m.beta * l * o * o / 2, m.beta * l * o, m.LAMBDA * m.beta * o * o / 2];
+    return [m.beta * l * vds * (o - vds / 2), m.beta * l * vds, m.beta * l * (o - vds) + m.LAMBDA * m.beta * vds * (o - vds / 2)];
+  }
+
+  function load(ckt, S, x, o) {
+    // o: {gmin, scale, t, tr, first}; returns true if any junction voltage was limited
+    let limited = false; const tr = o.tr; let q = 0;
+    S.clear();
+    for (let i = 0; i < ckt.nn; i++) S.A[i * S.n + i] += GMIN + (o.gshunt || 0);
+    for (const r of ckt.R) S.g(r.a, r.b, r.g);
+    for (const v of ckt.V) {
+      const n = S.n; if (v.a >= 0) { S.A[v.a * n + v.i] += 1; S.A[v.i * n + v.a] += 1; } if (v.b >= 0) { S.A[v.b * n + v.i] -= 1; S.A[v.i * n + v.b] -= 1; }
+      let e = v.dc; if (v.sin) e = v.sin.off + (o.t > 0 || o.t === 0 && o.tr ? v.sin.amp * Math.sin(2 * Math.PI * v.sin.freq * o.t) : 0);
+      S.b[v.i] += e * o.scale;
+    }
+    // charge element: s = polarity, Q and derivatives versus controlling branch voltages
+    const charge = (p, m, s, Qv, list) => {
+      const h = tr.hist[q], i = tr.k * (Qv - h.q) - (tr.trap ? h.i : 0); h.qn = Qv; h.in = i; q++;
+      let lin = i; for (const [cp, cm, c, v] of list) { S.gm(p, m, cp, cm, tr.k * c); lin -= tr.k * c * v; }
+      S.i(p, m, s * lin);
+    };
+    if (tr) for (const c of ckt.C) { const v = vat(x, c.a) - vat(x, c.b); charge(c.a, c.b, 1, c.c * v, [[c.a, c.b, c.c, v]]); }
+    for (const d of ckt.B) {
+      const s = d.s, m = d.m; let vbe = s * (vat(x, d.bi) - vat(x, d.ei)), vbc = s * (vat(x, d.bi) - vat(x, d.ci));
+      if (o.first) { vbe = d.crit; vbc = 0; limited = true; }
+      else {
+        const e = pnjlim(vbe, d.vbe, m.vt, d.crit), c = pnjlim(vbc, d.vbc, m.vt, d.crit);
+        if (Math.abs(e - vbe) > 1e-9 || Math.abs(c - vbc) > 1e-9) limited = true; vbe = e; vbc = c;
+      }
+      d.vbe = vbe; d.vbc = vbc; const r = d.r = gp(m, vbe, vbc, o.gmin);
+      S.gm(d.ci, d.ei, d.bi, d.ei, r.ice); S.gm(d.ci, d.ei, d.bi, d.ci, r.icc); S.i(d.ci, d.ei, s * (r.ic - r.ice * vbe - r.icc * vbc));
+      S.gm(d.bi, d.ei, d.bi, d.ei, r.ibe); S.gm(d.bi, d.ei, d.bi, d.ci, r.ibc); S.i(d.bi, d.ei, s * (r.ib - r.ibe * vbe - r.ibc * vbc));
+      if (tr) {
+        const c = gpq(m, r, vbe, vbc);
+        charge(d.bi, d.ei, s, c.qbe, [[d.bi, d.ei, c.cbe, vbe], [d.bi, d.ci, c.cbec, vbc]]);
+        charge(d.bi, d.ci, s, c.qbc, [[d.bi, d.ci, c.cbc, vbc]]);
+        const vbx = s * (vat(x, d.b) - vat(x, d.ci)), jx = depl(vbx, m.CJC * (1 - m.XCJC), m.VJC, m.MJC, m.FC);
+        charge(d.b, d.ci, s, jx[0], [[d.b, d.ci, jx[1], vbx]]);
+      }
+    }
+    const junction = (dev, key, a, k, is, nvt, crit) => {
+      let v = vat(x, a) - vat(x, k); if (o.first) v = 0; const l = pnjlim(v, dev[key], nvt, crit); if (Math.abs(l - v) > 1e-9) limited = true; dev[key] = v = l;
+      const e = lexp(v / nvt), i = is * (e - 1) + o.gmin * v, g = is * e / nvt + o.gmin; S.g(a, k, g); S.i(a, k, i - g * v); return i;
+    };
+    for (const d of ckt.D) d.id = junction(d, 'v', d.a, d.k, d.m.IS, d.m.N * d.m.vt, d.crit);
+    for (const d of ckt.M) {
+      const m = d.m, vg = vat(x, d.g), vd = vat(x, d.d), vs = vat(x, d.s);
+      if (vd >= vs) { const vgs = vg - vs, vds = vd - vs, r = mosEval(m, vgs, vds); d.r = { id: r[0], gm: r[1], gds: r[2], vgs, vds }; S.gm(d.d, d.s, d.g, d.s, r[1]); S.g(d.d, d.s, r[2]); S.i(d.d, d.s, r[0] - r[1] * vgs - r[2] * vds); }
+      else { const vgs = vg - vd, vds = vs - vd, r = mosEval(m, vgs, vds); d.r = { id: -r[0], gm: r[1], gds: r[2], vgs: vg - vs, vds: vd - vs }; S.gm(d.s, d.d, d.g, d.d, r[1]); S.g(d.d, d.s, r[2]); S.i(d.s, d.d, r[0] - r[1] * vgs - r[2] * vds); }
+      const crit = m.vt * Math.log(m.vt / (Math.SQRT2 * m.IS)); junction(d, 'vbs', d.b, d.s, m.IS, m.vt, crit); junction(d, 'vbd', d.b, d.d, m.IS, m.vt, crit);
+      if (tr) { const j = depl(d.vbd, m.CBD, m.PB, m.MJ, m.FC); charge(d.b, d.d, 1, j[0], [[d.b, d.d, j[1], d.vbd]]); }
+    }
+    return limited;
+  }
+
+  function newton(ckt, S, x, o, max) {
+    const n = ckt.n;
+    for (let it = 0; it < max; it++) {
+      const lim = load(ckt, S, x, Object.assign(o, { first: o.cold && it === 0 }));
+      if (!solve(S.A, S.b, n)) return -1;
+      let ok = !lim, big = 0;
+      for (let i = 0; i < n; i++) { const d = Math.abs(S.b[i] - x[i]); if (!isFinite(S.b[i])) return 0; if (d > 1e-7 * Math.max(Math.abs(x[i]), Math.abs(S.b[i])) + (i < ckt.nn ? 1e-9 : 1e-13)) ok = false; if (i < ckt.nn && d > big) big = d; }
+      // damp very large voltage jumps so user-built odd circuits still converge
+      const f = big > 60 ? 60 / big : 1; for (let i = 0; i < n; i++) x[i] += f * (S.b[i] - x[i]);
+      if (ok && f === 1 && it > 0) return it + 1;
+    }
+    return 0;
+  }
+
+  class SimError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
+
+  function dcop(ckt, S, x0) {
+    const x = x0 ? Float64Array.from(x0) : new Float64Array(ckt.n), base = { gmin: GMIN, scale: 1, t: 0, tr: null };
+    let r = newton(ckt, S, x, Object.assign({ cold: !x0 }, base), 150);
+    if (r > 0) return x;
+    if (r < 0) throw new SimError('singular', 'Matris tekil: bir kaynak kısa devre ya da iki kaynak paralel bağlı.');
+    x.fill(0); let good = true;                                   // gmin stepping
+    for (let g = 1e-2, c = true; g >= 1e-13; g /= 10, c = false) if (newton(ckt, S, x, Object.assign({ cold: c }, base, { gmin: Math.max(g, GMIN), gshunt: g > 1e-12 ? g : 0 }), 200) <= 0) { good = false; break; }
+    if (good && newton(ckt, S, x, Object.assign({}, base), 200) > 0) return x;
+    x.fill(0);                                                    // source stepping
+    for (let s = 0, st = .02; s < 1;) {
+      const y = Float64Array.from(x), t = Math.min(1, s + st);
+      if (newton(ckt, S, y, Object.assign({ cold: false }, base, { scale: t }), 100) > 0) { x.set(y); s = t; st *= 1.6; } else { st /= 3; if (st < 1e-6) throw new SimError('conv', 'DC çalışma noktası yakınsamadı.'); }
+    }
+    return x;
+  }
+
+  function opReport(ckt, x) {
+    const v = { 0: 0 }, i = {}, dev = {};
+    for (let k = 0; k < ckt.ext; k++) v[ckt.names[k]] = x[k];
+    for (const r of ckt.R) if (!r.name.includes('#')) i[r.name] = (vat(x, r.a) - vat(x, r.b)) * r.g;
+    for (const s of ckt.V) i[s.name] = x[s.i];
+    for (const d of ckt.B) {
+      const s = d.s, r = d.r, vbe = s * d.vbe, vce = vat(x, d.ci) - vat(x, d.ei), c = gpq(d.m, r, d.vbe, d.vbc);
+      dev[d.name] = { ic: s * r.ic, ib: s * r.ib, ie: -s * (r.ic + r.ib), vbe, vce, vbc: s * d.vbc, beta: r.ic / r.ib, gm: r.ice, rpi: 1 / r.ibe, ro: -1 / r.icc, cpi: c.cbe, cmu: c.cbc + depl(s * (vat(x, d.b) - vat(x, d.ci)), d.m.CJC * (1 - d.m.XCJC), d.m.VJC, d.m.MJC, d.m.FC)[1], sat: d.vbc > .4 };
+    }
+    for (const d of ckt.M) dev[d.name] = { id: d.r.id, vgs: d.r.vgs, vds: d.r.vds, gm: d.r.gm, vth: d.m.vth, sat: d.r.vds < d.r.vgs - d.m.vth };
+    return { v, i, dev };
+  }
+
+  function op(net) { const c = compile(net), S = stamps(c), x = dcop(c, S); load(c, S, x, { gmin: GMIN, scale: 1, t: 0, tr: null }); return opReport(c, x); }
+
+  /* capacitance matrix at the operating point */
+  function cmatrix(ckt, x) {
+    const S = stamps(ckt);
+    for (const c of ckt.C) S.g(c.a, c.b, c.c);
+    for (const d of ckt.B) {
+      const c = gpq(d.m, d.r, d.vbe, d.vbc); S.g(d.bi, d.ei, c.cbe); S.gm(d.bi, d.ei, d.bi, d.ci, c.cbec); S.g(d.bi, d.ci, c.cbc);
+      S.g(d.b, d.ci, depl(d.s * (vat(x, d.b) - vat(x, d.ci)), d.m.CJC * (1 - d.m.XCJC), d.m.VJC, d.m.MJC, d.m.FC)[1]);
+    }
+    for (const d of ckt.M) S.g(d.b, d.d, depl(d.vbd, d.m.CBD, d.m.PB, d.m.MJ, d.m.FC)[1]);
+    return S.A;
+  }
+  function acSetup(net) {
+    const c = compile(net), S = stamps(c), x = dcop(c, S); load(c, S, x, { gmin: GMIN, scale: 1, t: 0, tr: null });
+    return { c, S, x, G: Float64Array.from(S.A), C: cmatrix(c, x), rep: opReport(c, x) };
+  }
+  function acAt(st, f) {
+    const n = st.c.n, w = 2 * Math.PI * f, Ar = Float64Array.from(st.G), Ai = new Float64Array(n * n), br = new Float64Array(n), bi = new Float64Array(n);
+    for (let i = 0; i < n * n; i++) Ai[i] = w * st.C[i];
+    for (const v of st.c.V) br[v.i] = v.ac;
+    if (!csolve(Ar, Ai, br, bi, n)) throw new SimError('singular', 'AC matrisi tekil.');
+    return [br, bi];
+  }
+  function decades(ppd, f1, f2) { const o = [], n = Math.floor(ppd * Math.log10(f2 / f1) + 1e-9); for (let i = 0; i <= n; i++) o.push(f1 * Math.pow(10, i / ppd)); if (o[n] < f2 * .999999) o.push(f2); return o; }
+  function ac(net, freqs, want) {
+    const st = acSetup(net), nodes = (want || st.c.names.slice(0, st.c.ext)).filter(n => n === '0' || st.c.map.has(n)), out = { f: freqs, v: {}, op: st.rep };
+    for (const n of nodes) out.v[n] = { re: new Float64Array(freqs.length), im: new Float64Array(freqs.length) };
+    freqs.forEach((f, k) => { const [r, i] = acAt(st, f); for (const n of nodes) { const j = n === '0' ? -1 : st.c.map.get(n); out.v[n].re[k] = vat(r, j); out.v[n].im[k] = vat(i, j); } });
+    return out;
+  }
+
+  /* Transient, fixed step. init 'op' starts at rest like LTspice .tran;
+     init 'ac' starts from the small-signal steady state (used at high frequency). */
+  function tran(net, { stop, step, from = 0, init = 'op', want, freq }) {
+    const st = acSetup(net), c = st.c, S = st.S, x = Float64Array.from(st.x);
+    if (init === 'ac') { const amp = c.V.map(v => v.ac); c.V.forEach(v => { v.ac = v.sin ? v.sin.amp : 0; }); const [, im] = acAt(st, freq); c.V.forEach((v, i) => { v.ac = amp[i]; }); for (let i = 0; i < c.n; i++) x[i] += im[i]; for (const d of c.B) { d.vbe = d.s * (vat(x, d.bi) - vat(x, d.ei)); d.vbc = d.s * (vat(x, d.bi) - vat(x, d.ci)); } for (const d of c.M) { d.vbd = vat(x, d.b) - vat(x, d.d); d.vbs = vat(x, d.b) - vat(x, d.s); } }
+    const nq = c.C.length + 3 * c.B.length + c.M.length, hist = Array.from({ length: nq }, () => ({ q: 0, i: 0, qn: 0, in: 0 }));
+    const tr = { k: 0, trap: false, hist }, nodes = (want || c.names.slice(0, c.ext)).filter(n => c.map.has(n)), idx = nodes.map(n => c.map.get(n));
+    const steps = Math.round(stop / step), t = [], v = {}; nodes.forEach(n => { v[n] = []; });
+    load(c, S, x, { gmin: GMIN, scale: 1, t: 0, tr });            // initial charges
+    for (const h of hist) { h.q = h.qn; h.i = 0; }
+    const keep = k => { t.push(k * step); nodes.forEach((n, j) => v[n].push(x[idx[j]])); };
+    if (from <= 0) keep(0);
+    const o = { gmin: GMIN, scale: 1, t: 0, tr, cold: false }, advance = (time, h, be) => {
+      tr.k = (be ? 1 : 2) / h; tr.trap = !be; o.t = time; const save = Float64Array.from(x);
+      if (newton(c, S, x, o, 60) <= 0) { x.set(save); return false; }
+      load(c, S, x, o); for (const q of hist) { q.q = q.qn; q.i = q.in; } return true;
+    };
+    for (let k = 1; k <= steps; k++) {
+      if (!advance(k * step, step, k === 1)) for (let j = 1; j <= 16; j++) if (!advance((k - 1 + j / 16) * step, step / 16, true)) throw new SimError('conv', 'Transient ' + (k * step * 1e3).toFixed(3) + ' ms civarında yakınsamadı.');
+      if (k * step >= from - step / 2) keep(k);
+    }
+    return { t, v, op: st.rep };
+  }
+
+  /* ---------- measurements ---------- */
+  function pp(a) { let lo = Infinity, hi = -Infinity; for (const v of a) { if (v < lo) lo = v; if (v > hi) hi = v; } return hi - lo; }
+  function fund(t, a, f) {                     // least-squares fundamental over whole periods at the end
+    const h = t[1] - t[0], per = Math.round(1 / f / h), np = Math.max(1, Math.floor((a.length - 1) / per)), N = per * np, s0 = a.length - N;
+    let s = 0, c = 0, m = 0; for (let k = s0; k < a.length; k++) { const p = 2 * Math.PI * f * t[k]; s += a[k] * Math.sin(p); c += a[k] * Math.cos(p); m += a[k]; }
+    return { amp: 2 * Math.hypot(s, c) / N, phase: Math.atan2(c, s) * 180 / Math.PI, mean: m / N };
+  }
+  function transfer(r, out, inp, ref) {
+    const o = r.v[out], a = r.v[inp], b = ref ? r.v[ref] : null, n = r.f.length, mag = new Float64Array(n), db = new Float64Array(n), ph = new Float64Array(n);
+    for (let k = 0; k < n; k++) {
+      const dr = a.re[k] - (b ? b.re[k] : 0), di = a.im[k] - (b ? b.im[k] : 0), d = dr * dr + di * di, re = (o.re[k] * dr + o.im[k] * di) / d, im = (o.im[k] * dr - o.re[k] * di) / d;
+      mag[k] = Math.hypot(re, im); db[k] = 20 * Math.log10(mag[k] || 1e-30); let p = Math.atan2(im, re) * 180 / Math.PI;
+      if (k) { while (p - ph[k - 1] > 180) p -= 360; while (p - ph[k - 1] < -180) p += 360; } ph[k] = p;
+    }
+    return { f: r.f, mag, db, ph };
+  }
+  /* cut-offs at refDb - drop, log-frequency interpolation; ref: 'max' or a frequency */
+  function cutoffs(h, { drop = 3, ref = 'max' } = {}) {
+    let k0 = 0; const n = h.f.length;
+    if (ref === 'max') { for (let k = 1; k < n; k++) if (h.db[k] > h.db[k0]) k0 = k; } else for (let k = 1; k < n; k++) if (Math.abs(Math.log(h.f[k] / ref)) < Math.abs(Math.log(h.f[k0] / ref))) k0 = k;
+    const r = ref === 'max' ? h.db[k0] : interp(h, ref), lv = r - drop; let fL = null, fH = null;
+    const cross = (a, b) => h.f[a] * Math.pow(h.f[b] / h.f[a], (lv - h.db[a]) / (h.db[b] - h.db[a]));
+    for (let k = k0; k > 0; k--) if (h.db[k] >= lv && h.db[k - 1] < lv) { fL = cross(k - 1, k); break; }
+    for (let k = k0; k < n - 1; k++) if (h.db[k] >= lv && h.db[k + 1] < lv) { fH = cross(k, k + 1); break; }
+    return { refDb: r, refMag: Math.pow(10, r / 20), refF: h.f[k0], fL, fH };
+  }
+  function interp(h, f, key = 'db') { const n = h.f.length; if (f <= h.f[0]) return h[key][0]; for (let k = 1; k < n; k++) if (h.f[k] >= f) { const a = Math.log(f / h.f[k - 1]) / Math.log(h.f[k] / h.f[k - 1]); return h[key][k - 1] + a * (h[key][k] - h[key][k - 1]); } return h[key][n - 1]; }
+
+  /* ---------- LTspice netlist from the same element list ---------- */
+  const nm = s => s === '0' ? '0' : String(s).replace(/[^A-Za-z0-9_]/g, '_');
+  const val = v => { if (!isFinite(v)) throw new Error('bad value'); return Number(v).toPrecision(12).replace(/\.?0+(e|$)/, '$1'); };
+  function toSpice(net, analysis, title) {
+    const L = ['* ' + String(title || 'EE3012 Breadboard Lab').replace(/[^\x20-\x7e]/g, ' ')], used = new Set();
+    for (const e of net.elements) {
+      const N = e.nodes.map(nm).join(' '), id = nm(e.name), pre = c => (id[0].toUpperCase() === c ? id : c + '_' + id);
+      if (e.type === 'R') L.push(`${pre('R')} ${N} ${val(e.value)}`);
+      if (e.type === 'C') L.push(`${pre('C')} ${N} ${val(e.value)}`);
+      if (e.type === 'V') L.push(`${pre('V')} ${N} ${e.sin ? `SINE(${val(e.sin.off)} ${val(e.sin.amp)} ${val(e.sin.freq)})` : val(e.dc || 0)}${e.ac ? ' AC ' + val(e.ac) : ''}`);
+      if (e.type === 'Q') { if (!BJT[e.model]) throw new Error('model'); L.push(`${pre('Q')} ${N} ${e.model}`); used.add(e.model); }
+      if (e.type === 'M') { L.push(`${pre('X')} ${N} BS107P`); used.add('BS107'); }
+    }
+    for (const u of used) L.push(MODEL_TEXT[u]);
+    L.push('.options plotwinsize=0 numdgt=15', `.temp ${val(net.temp === undefined ? 27 : net.temp)}`);
+    if (analysis) L.push(analysis);
+    L.push('.end'); return L.join('\n') + '\n';
+  }
+
+  return { op, ac, tran, decades, transfer, cutoffs, interp, pp, fund, toSpice, num, SimError, MODEL_TEXT, spiceName: nm };
+});
+</script>
+<script>/* Reference circuits, transcribed from the six EE3012 student handouts.
+   One line per element: name, nodes, value. These are the "truth" that the
+   breadboard layouts and the schematics are checked against. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./engine.js'));
+  else root.Circuits = factory(root.Engine);
+})(typeof self !== 'undefined' ? self : this, function (E) {
+  'use strict';
+
+  const E2 = `VCC V_supply 0 15
+R1 V_supply V_reference 2.2k
+Q1 V_reference V_reference V_emitter1 BC547B
+R2 V_emitter1 0 100
+Q2 V_transfer V_reference V_emitter2 BC547B
+R4 V_emitter2 0 100
+Q3 V_transfer V_transfer V_emitter3 BC556B
+R3 V_supply V_emitter3 100
+Q4 V_output V_transfer V_emitter4 BC556B
+R5 V_supply V_emitter4 100
+Q5 V_output V_transfer V_emitter5 BC556B
+R6 V_supply V_emitter5 100
+R7 V_output 0 220`;
+  const E3 = (vp, vn, gen) => `VCC V_supply 0 15
+VEE V_negative 0 -15
+${gen}R8 V_supply V_reference 15k
+Q4 V_reference V_reference V_emitter4 BC547B
+R5 V_emitter4 V_negative 100
+Q3 V_tail V_reference V_emitter3 BC547B
+R6 V_emitter3 V_negative 100
+Q1 V_collector1 ${vp} V_emitter1 BC547B
+R1 V_supply V_collector1 10k
+R3 V_emitter1 V_tail 100
+Q2 V_output ${vn} V_emitter2 BC547B
+R2 V_supply V_output 10k
+R4 V_emitter2 V_tail 100`;
+  const E4 = casc => `VCC V_supply 0 15
+VEE V_negative 0 -15
+VIN V_input 0 GEN
+Rsig V_input V_series 100k
+CC1 V_series V_base 1u
+RB1 V_supply V_base 200k
+RB2 V_base V_negative 100k
+Q1 ${casc ? 'V_interstage' : 'V_collector'} V_base V_emitter BC547B
+RE V_emitter V_negative 10k
+CE V_emitter V_negative 10u
+${casc ? `Q2 V_collector V_base2 V_interstage BC547B
+RBB V_base2 0 100
+` : ''}RC V_supply V_collector 10k
+CC2 V_collector V_output 1u
+RL V_output 0 10k
+CL V_output 0 10p`;
+  const E5bias = `VDD V_supply 0 18
+R1 V_supply V_gate 1Meg
+R2 V_gate 0 510k
+RD V_supply V_drain 1k
+M1 V_drain V_gate V_source BS107
+RSS V_source 0 560`;
+  const E6 = (mode, z) => `VCC V_supply 0 15
+VIN ${z ? 'V_S' : 'V_input'} 0 GEN
+${z ? 'Rtest V_S V_input 10k\n' : ''}C3 V_base1 V_input 1u
+R1 V_supply V_base1 100k
+R2 V_base1 0 22k
+Q1 V_collector1 V_base1 V_emitter1 2N2222
+RC1 V_supply V_collector1 10k
+RE1 V_emitter1 0 2.2k
+Q2 V_output V_collector1 V_emitter2 2N2222
+RC2 V_supply V_output 3.3k
+RE21 V_emitter2 V_junction 470
+RE22 V_junction 0 4.7k
+C2 V_junction 0 10u${mode === 'C' ? '\nRF1 V_emitter1 V_feedback 47k\nC1 V_output V_feedback 1u' : ''}${mode === 'L' ? '\nRF1 V_emitter1 V_feedback 47k\nC1 V_feedback 0 1u\nCOL V_output V_load1 1u\nROL1 V_load1 V_load2 47k\nROL2 V_load2 0 2.2k' : ''}`;
+
+  /* view: what each preset is measured for */
+  const P = [
+    { id: 'e1hp', exp: 1, name: 'High-pass', temp: 27, gen: { amp: 2.5, freq: 1000 }, net: `VIN V_input 0 GEN\nRS V_input V_series 1k\nCH V_series V_output 1u\nRH V_output 0 2.2k`, inp: 'V_input', out: 'V_output', ac: [100, 1, 1e7], cut: { drop: 20 * Math.log10(Math.SQRT2), ref: 'max' }, stop: .02 },
+    { id: 'e1bp100', exp: 1, name: 'Band-pass, CL = 100 pF', temp: 27, gen: { amp: 2.5, freq: 5000 }, net: `VIN V_input 0 GEN\nRS V_input V_series 1k\nCH V_series V_middle 1u\nRH V_middle 0 2.2k\nRL V_middle V_output 2.2k\nCL V_output 0 100p`, inp: 'V_input', out: 'V_output', ac: [100, 1, 1e7], cut: { drop: 20 * Math.log10(Math.SQRT2), ref: 'max' }, stop: .02 },
+    { id: 'e1bp1n', exp: 1, name: 'Band-pass, CL = 1 nF', temp: 27, gen: { amp: 2.5, freq: 2000 }, net: `VIN V_input 0 GEN\nRS V_input V_series 1k\nCH V_series V_middle 1u\nRH V_middle 0 2.2k\nRL V_middle V_output 2.2k\nCL V_output 0 1n`, inp: 'V_input', out: 'V_output', ac: [100, 1, 1e7], cut: { drop: 20 * Math.log10(Math.SQRT2), ref: 'max' }, stop: .02 },
+    { id: 'e1lp', exp: 1, name: 'Low-pass (föyde yalnız simülasyon)', temp: 27, gen: { amp: 2.5, freq: 1000 }, net: `VIN V_input 0 GEN\nRS V_input V_series 1k\nRL V_series V_output 2.2k\nCL V_output 0 100p`, inp: 'V_input', out: 'V_output', ac: [100, 1, 1e7], cut: { drop: 20 * Math.log10(Math.SQRT2), ref: 'max' }, stop: .005 },
+    { id: 'e2', exp: 2, name: 'Akım kaynağı', temp: 27, net: E2, out: 'V_output', sweep: { part: 'R7', values: [220, 330, 750, 820, 2200] } },
+    { id: 'e3bias', exp: 3, name: 'DC bias (vp = vn = GND)', temp: 27, net: E3('0', '0', ''), out: 'V_output' },
+    { id: 'e3single', exp: 3, name: 'Tek giriş (vp)', temp: 27, gen: { amp: .05, freq: 1000 }, net: E3('V_input', '0', 'VIN V_input 0 GEN\n'), inp: 'V_input', out: 'V_output', ac: [50, 10, 1e8], cut: { drop: 3, ref: 1000 }, stop: .02 },
+    { id: 'e3common', exp: 3, name: 'Ortak giriş (vp = vn)', temp: 27, gen: { amp: .05, freq: 1000 }, net: E3('V_input', 'V_input', 'VIN V_input 0 GEN\n'), inp: 'V_input', out: 'V_output', ac: [50, 10, 1e8], stop: .02 },
+    { id: 'e4ce', exp: 4, name: 'Common-emitter', temp: 27, gen: { amp: .05, freq: 1000 }, net: E4(false), inp: 'V_input', out: 'V_output', ac: [100, 1, 1e7], cut: { drop: 3, ref: 'max' }, stop: .05 },
+    { id: 'e4casc', exp: 4, name: 'Cascode', temp: 27, gen: { amp: .05, freq: 1000 }, net: E4(true), inp: 'V_input', out: 'V_output', ac: [100, 1, 1e7], cut: { drop: 3, ref: 'max' }, stop: .05 },
+    { id: 'e5onset', exp: 5, name: 'Eşik (VGS onset)', temp: 25, net: `VGG V_gate 0 1.555\nVDD V_drain 0 5\nM1 V_drain V_gate 0 BS107`, out: 'V_drain', gate: { source: 'VGG', from: 0, to: 2, step: .001, target: 5e-6 } },
+    { id: 'e5bias', exp: 5, name: 'DC bias', temp: 25, net: E5bias, out: 'V_drain' },
+    { id: 'e5cs', exp: 5, name: 'Common-source yükselteç', temp: 25, gen: { amp: .05, freq: 10000 }, net: E5bias.replace('VDD V_supply 0 18', 'VDD V_supply 0 18\nVIN V_input 0 GEN\nRS V_input V_series 1k\nC1 V_gate V_series 1u') + `\nCS V_source 0 10u\nC2 V_drain V_output 100n\nRL V_output 0 10k`, inp: 'V_input', out: 'V_output', ac: [500, 2, 2e6], cut: { drop: 3, ref: 'max' }, stop: .02 },
+    { id: 'e6c', exp: 6, name: 'C: kapalı çevrim', temp: 27, gen: { amp: .1, freq: 2000 }, net: E6('C'), inp: 'V_input', out: 'V_output', ac: [150, 1, 1e8], cut: { drop: 3, ref: 2000 }, stop: .06 },
+    { id: 'e6d', exp: 6, name: 'D: geri besleme sökük', temp: 27, gen: { amp: .1, freq: 2000 }, net: E6('D'), inp: 'V_input', out: 'V_output', ac: [150, 1, 1e8], cut: { drop: 3, ref: 2000 }, stop: .06 },
+    { id: 'e6l', exp: 6, name: 'L: yüklenmiş açık çevrim', temp: 27, gen: { amp: .1, freq: 2000 }, net: E6('L'), inp: 'V_input', out: 'V_output', ac: [150, 1, 1e8], cut: { drop: 3, ref: 2000 }, stop: .06 },
+    { id: 'e6zc', exp: 6, name: 'ZC: Zin, kapalı çevrim', temp: 27, gen: { amp: .1, freq: 2000 }, net: E6('C', true), inp: 'V_S', out: 'V_input', ac: [150, 1, 1e8], zin: { rtest: 'Rtest', f: 2000 }, stop: .06 },
+    { id: 'e6zd', exp: 6, name: 'ZD: Zin, geri besleme sökük', temp: 27, gen: { amp: .1, freq: 2000 }, net: E6('D', true), inp: 'V_S', out: 'V_input', ac: [150, 1, 1e8], zin: { rtest: 'Rtest', f: 2000 }, stop: .06 }
+  ];
+
+  function parse(text, gen, temp) {
+    const elements = text.trim().split('\n').map(line => {
+      const w = line.trim().split(/\s+/), name = w[0], t = name[0].toUpperCase();
+      if (t === 'R' || t === 'C') return { type: t, name, nodes: [w[1], w[2]], value: E.num(w[3]) };
+      if (t === 'Q') return { type: 'Q', name, nodes: w.slice(1, 4), model: w[4] };
+      if (t === 'M') return { type: 'M', name, nodes: w.slice(1, 4), model: w[4] };
+      if (w[3] === 'GEN') return { type: 'V', name, nodes: [w[1], w[2]], dc: 0, sin: { off: 0, amp: gen.amp, freq: gen.freq }, ac: 1 };
+      return { type: 'V', name, nodes: [w[1], w[2]], dc: E.num(w[3]) };
+    });
+    return { elements, temp };
+  }
+  const byId = {}; P.forEach(p => { byId[p.id] = p; });
+  return { list: P, byId, netOf: (p, gen) => parse(p.net, gen || p.gen, p.temp) };
+});
+
+/* Breadboard model: holes, strips, connectivity, netlist extraction, handout check. No UI code. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./engine.js'), require('./circuits.js'));
+  else root.Board = factory(root.Engine, root.Circuits);
+})(typeof self !== 'undefined' ? self : this, function (E, C) {
+  'use strict';
+  /* 830-point board. Top half j..f, bottom half e..a, rails T+ T- (top) and B+ B- (bottom).
+     Rail holes come in groups of five, as on the real board. */
+  const COLS = 63, P = 20, ROWY = { 'T+': 80, 'T-': 100, j: 160, i: 180, h: 200, g: 220, f: 240, e: 300, d: 320, c: 340, b: 360, a: 380, 'B+': 440, 'B-': 460 };
+  const RAILS = ['T+', 'T-', 'B+', 'B-'], railCol = c => c >= 3 && c <= 61 && (c - 3) % 6 !== 5;
+  const split = h => { const m = /^([TB][+-]|[a-j])(\d+)$/.exec(h); return m ? { row: m[1], col: +m[2] } : null; };
+  const valid = h => { const s = split(h); return !!s && s.col >= 1 && s.col <= COLS && (!RAILS.includes(s.row) || railCol(s.col)); };
+  const pos = h => { const s = split(h); return { x: 30 + s.col * P, y: ROWY[s.row] }; };
+  const strip = h => { const s = split(h); return RAILS.includes(s.row) ? s.row : ('fghij'.includes(s.row) ? 't' : 'b') + s.col; };
+  function nearest(x, y) {
+    let best = null, bd = 1e9; const c0 = Math.round((x - 30) / P);
+    for (const r in ROWY) for (let c = c0 - 1; c <= c0 + 1; c++) { const h = r + c; if (!valid(h)) continue; const d = Math.hypot(30 + c * P - x, ROWY[r] - y); if (d < bd) { bd = d; best = h; } }
+    return bd < 26 ? best : null;
+  }
+  const shift = (h, dc, dy) => { const p = pos(h); return nearest(p.x + dc * P, p.y + dy); };
+
+  /* physical pin order, flat face toward you, leads down, left to right */
+  const PINS = { BC547B: 'CBE', BC556B: 'CBE', '2N2222': 'EBC', P2N2222: 'CBE', BS107: 'DGS' };
+  const SPICE = { P2N2222: '2N2222' };
+
+  function extract(board) {
+    const up = {}, find = a => { if (up[a] === undefined) up[a] = a; while (up[a] !== a) a = up[a] = up[up[a]]; return a; }, join = (a, b) => { up[find(a)] = find(b); };
+    for (const p of board.parts) { p.h.forEach(h => find(strip(h))); if (p.t === 'W') join(strip(p.h[0]), strip(p.h[1])); }
+    const net = h => find(strip(h)), terms = [];                    // terms: [part, pin, root]
+    for (const p of board.parts) {
+      if (p.t === 'W') continue;
+      if (p.t === 'Q' || p.t === 'M') [...PINS[p.model]].forEach((k, i) => terms.push([p, k, net(p.h[i])]));
+      else if (p.t === 'GND') terms.push([p, '0', net(p.h[0])]);
+      else if (p.t === 'PSU' || p.t === 'GEN') terms.push([p, '1', net(p.h[0])]);
+      else if (p.t === 'R' || p.t === 'C' || p.t === 'AMM') { terms.push([p, '1', net(p.h[0])]); terms.push([p, '2', net(p.h[1])]); }
+    }
+    const holes = {}, clash = []; for (const p of board.parts) for (const h of p.h) { if (holes[h]) clash.push([h, holes[h], p.name]); holes[h] = p.name; }
+    return { net, terms, clash };
+  }
+
+  const refTerms = net => { const o = {}; for (const e of net.elements) (e.type === 'Q' ? ['C', 'B', 'E'] : e.type === 'M' ? ['D', 'G', 'S'] : ['1', '2']).forEach((k, i) => { o[e.name + '.' + k] = e.nodes[i]; }); return o; };
+
+  /* names for board nets: votes from the handout netlist, otherwise N1, N2 ... Also resolves R/C orientation. */
+  function nameNets(ex, ref) {
+    const rt = ref ? refTerms(ref) : {}, votes = {}, flip = {}, gnd = new Set(ex.terms.filter(t => t[0].t === 'GND').map(t => t[2]));
+    const vote = (r, n, w) => { (votes[r] = votes[r] || {})[n] = ((votes[r] || {})[n] || 0) + w; };
+    const count = (r, n) => (votes[r] || {})[n] || 0;
+    for (const [p, k, r] of ex.terms) if (p.t !== 'R' && p.t !== 'C' && p.t !== 'AMM' && rt[p.name + '.' + k]) vote(r, rt[p.name + '.' + k], 3);
+    for (const r of gnd) vote(r, '0', 9);
+    const two = ex.terms.filter(t => (t[0].t === 'R' || t[0].t === 'C') && t[1] === '1' && rt[t[0].name + '.1']).map(t => [t[0], t[2], ex.terms.find(u => u[0] === t[0] && u[1] === '2')[2]]);
+    for (let pass = 0; pass < 4; pass++) {
+      for (const [p, a, b] of two) { const x = rt[p.name + '.1'], y = rt[p.name + '.2']; flip[p.name] = count(a, y) + count(b, x) > count(a, x) + count(b, y); }
+      if (pass < 3) for (const [p, a, b] of two) { const x = rt[p.name + '.1'], y = rt[p.name + '.2'], f = flip[p.name]; if (count(a, x) + count(b, y) + count(a, y) + count(b, x) > 0) { vote(a, f ? y : x, 1); vote(b, f ? x : y, 1); } }
+    }
+    const name = {}, used = new Set(['0']); for (const r of gnd) name[r] = '0';
+    const cand = []; for (const r in votes) for (const n in votes[r]) cand.push([votes[r][n], r, n]);
+    cand.sort((a, b) => b[0] - a[0]); for (const [, r, n] of cand) if (!name[r] && !used.has(n)) { name[r] = n; used.add(n); }
+    let i = 1; for (const [, , r] of ex.terms) if (!name[r]) { while (used.has('N' + i)) i++; name[r] = 'N' + i; used.add('N' + i); }
+    return { name, flip };
+  }
+
+  /* board -> simulator netlist */
+  function toNet(board, ref, temp) {
+    const ex = extract(board), nn = nameNets(ex, ref), at = (p, k) => { const t = ex.terms.find(t => t[0] === p && t[1] === k); return nn.name[t[2]]; }, elements = [], err = [];
+    if (!board.parts.some(p => p.t === 'GND')) err.push('GND bağlı değil. Güç kaynağının COM ucunu bir raya tak.');
+    for (const p of board.parts) {
+      if (p.t === 'R' || p.t === 'C') { const a = at(p, '1'), b = at(p, '2'), f = nn.flip[p.name] && !p.pol; if (a !== b) elements.push({ type: p.t, name: p.name, nodes: f ? [b, a] : [a, b], value: p.value }); }
+      if (p.t === 'AMM') { const a = at(p, '1'), b = at(p, '2'); if (a !== b) elements.push({ type: 'V', name: p.name, nodes: [a, b], dc: 0 }); }
+      if (p.t === 'Q') elements.push({ type: 'Q', name: p.name, nodes: ['C', 'B', 'E'].map(k => at(p, k)), model: SPICE[p.model] || p.model });
+      if (p.t === 'M') elements.push({ type: 'M', name: p.name, nodes: ['D', 'G', 'S'].map(k => at(p, k)), model: p.model });
+      if (p.t === 'PSU' || p.t === 'GEN') { const a = at(p, '1'); if (a === '0') err.push(p.name + ' doğrudan GND\'ye bağlı: kaynak kısa devre.'); else elements.push(p.t === 'GEN' ? { type: 'V', name: p.name, nodes: [a, '0'], dc: 0, sin: { off: 0, amp: p.amp, freq: p.freq }, ac: 1 } : { type: 'V', name: p.name, nodes: [a, '0'], dc: p.value }); }
+    }
+    const src = {}; for (const e of elements) if (e.type === 'V' && e.nodes[1] === '0') { if (src[e.nodes[0]]) err.push(src[e.nodes[0]] + ' ile ' + e.name + ' aynı düğüme bağlı: kaynaklar kısa devre.'); src[e.nodes[0]] = e.name; }
+    for (const c of ex.clash) err.push(`${c[0]} deliğinde iki uç var: ${c[1]} ve ${c[2]}.`);
+    const probes = {}; for (const p of board.parts) if (p.t === 'CH') probes[p.name] = nn.name[ex.net(p.h[0])] || null;
+    return { net: { elements, temp: temp === undefined ? 27 : temp }, probes, err, netAt: h => nn.name[ex.net(h)] || null, ex, names: nn.name };
+  }
+
+  /* compare the board with the handout circuit; returns human readable problems */
+  function check(board, ref) {
+    const msg = [], parts = {}; for (const p of board.parts) if (p.t !== 'W' && p.t !== 'CH' && p.t !== 'GND' && p.t !== 'AMM') parts[p.name] = p;
+    const merged = { parts: board.parts.map(p => p.t === 'AMM' ? Object.assign({}, p, { t: 'W' }) : p) }, ex = extract(merged), nn = nameNets(ex, ref), rt = refTerms(ref);
+    const V = v => E.num(v);
+    for (const e of ref.elements) {
+      const p = parts[e.name]; if (!p) { msg.push({ k: 'eksik', part: e.name, text: `${e.name} takılı değil.` }); continue; }
+      if ((e.type === 'R' || e.type === 'C') && Math.abs(p.value / e.value - 1) > .001) msg.push({ k: 'deger', part: e.name, text: `${e.name} değeri föyden farklı: ${fmt(p.value)}${e.type === 'R' ? 'Ω' : 'F'} takılı, föyde ${fmt(e.value)}${e.type === 'R' ? 'Ω' : 'F'}.` });
+      if ((e.type === 'Q' || e.type === 'M') && (SPICE[p.model] || p.model) !== e.model) msg.push({ k: 'deger', part: e.name, text: `${e.name} ${e.model} olmalı, ${p.model} takılı.` });
+      if (e.type === 'V' && !e.sin && e.name !== 'VGG' && Math.abs((p.value || 0) - V(e.dc)) > .001) msg.push({ k: 'deger', part: e.name, text: `${e.name} ${e.dc} V olmalı, ${p.value} V ayarlı.` });
+    }
+    for (const n in parts) if (!ref.elements.some(e => e.name === n)) msg.push({ k: 'fazla', part: n, text: `${n} föy devresinde yok.` });
+    const groups = {}, back = {};
+    for (const [p, k, r] of ex.terms) {
+      let key = p.name + '.' + k; if (p.t === 'GND') { (groups['0'] = groups['0'] || {})[r] = ['GND']; (back[r] = back[r] || {})['0'] = 'GND'; continue; }
+      if ((p.t === 'R' || p.t === 'C') && nn.flip[p.name]) { if (p.pol) { msg.push({ k: 'ters', part: p.name, text: `${p.name} ters takılı: + ucu ${rt[p.name + '.1'] || '?'} tarafında olmalı.` }); p.pol && (nn.flip[p.name] = 1); } key = p.name + '.' + (k === '1' ? '2' : '1'); }
+      const n = rt[key]; if (n === undefined) continue; const g = groups[n] = groups[n] || {}; (g[r] = g[r] || []).push(label(p, k)); (back[r] = back[r] || {})[n] = label(p, k);
+    }
+    for (const n in groups) { const g = Object.values(groups[n]).sort((a, b) => b.length - a.length); for (let i = 1; i < g.length; i++) msg.push({ k: 'kopuk', part: g[i][0].split(' ')[0], text: `${n === '0' ? 'GND' : n}: ${g[i].join(', ')} şu gruba bağlanmalı: ${g[0].join(', ')}.` }); }
+    for (const r in back) { const a = Object.keys(back[r]); if (a.length > 1) msg.push({ k: 'kisa', part: String(back[r][a[1]]).split(' ')[0], text: `${a.map(x => x === '0' ? 'GND' : x).join(' ile ')} birbirine değiyor (${a.map(x => back[r][x]).join(' / ')}).` }); }
+    for (const c of ex.clash) msg.push({ k: 'delik', part: c[2], text: `${c[0]} deliğinde iki uç var: ${c[1]} ve ${c[2]}.` });
+    const seen = new Set(); return msg.filter(m => !seen.has(m.text) && seen.add(m.text));
+  }
+  const label = (p, k) => p.t === 'Q' || p.t === 'M' ? `${p.name} ${k}` : p.t === 'C' && p.pol ? `${p.name} ${k === '1' ? '+' : '−'}` : p.name;
+
+  function fmt(v, d = 3) {
+    if (v === 0) return '0 '; const a = Math.abs(v), u = [[1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p'], [1e-15, 'f']];
+    for (const [m, s] of u) if (a >= m * .9999995) return String(+(v / m).toPrecision(d)) + ' ' + s; return v.toExponential(2) + ' ';
+  }
+
+  /* ---------- layouts: [name, hole, hole, hole]; 'w' lines are jumper wires ---------- */
+  const SINGLE = 'w T-36 B-36 black';
+  const E3L = `VCC T+3\nGND T-3\nVEE B-3\nR1 T+10 j10\nQ1 g10 g11 g12\nR3 i12 i17\nR4 i24 i18\nw g17 g18 yellow\nQ2 g22 g23 g24\nR2 T+22 j22\nw f17 e17 yellow\nQ3 d17 d18 d19\nR6 a19 B-19\nQ4 d26 d27 d28\nw a26 a27 green\nw b18 b27 green\nR5 a28 B-28\nR8 T+27 j27\nw f27 e27 green`;
+  const E4L = `VCC T+3\nGND T-3\nVEE B-3\nVIN j5\nCH1 i5\nRsig h5 h10\nCC1 g10 g14\nRB1 T+13 j14\nw f14 e14 yellow\nRB2 a14 B-13\nw b14 b18 yellow\nQ1 d17 d18 d19\nRE a19 B-19\nw b19 b23 blue\nCE a23 B-23\nRC T+17 j17\nCC2 i17 i22\nRL j22 T-22\nCL g22 g25\nw j25 T-25 black\nCH2 f22`;
+  const E5L = `VDD T+3\nGND T-3\n${SINGLE}\nR1 T+13 j13\nw f13 e13 yellow\nR2 a13 B-13\nw b13 b18 yellow\nM1 d17 d18 d19\nw e17 f17 orange\nRD T+17 j17\nRSS a19 B-19`;
+  const E6L = (z, m) => `VCC T+3\nGND T-3\n${SINGLE}\n${z ? 'VIN j1\nCH1 i1\nRtest h1 h5\nCH2 i5' : 'VIN j5\nCH1 i5\nCH2 h22'}\nC3 g10 g5\nR1 T+10 j10\nw f10 e10 yellow\nR2 a10 B-10\nw b10 b14 yellow\nQ1 d13 d14 d15\nRE1 a13 B-13\nw e15 f15 green\nRC1 T+15 j15\nw g15 g21 green\nw f21 e21 green\nQ2 d20 d21 d22\nw e22 f22 orange\nRC2 T+22 j22\nRE21 b20 b25\nRE22 a25 B-25\nw c25 c28 blue\nC2 a28 B-28${m === 'D' ? '' : '\nw e13 f13 white\nRF1 h13 h18'}${m === 'C' ? '\nC1 i22 i18' : ''}${m === 'L' ? '\nC1 j18 T-18\nCOL i22 i27\nROL1 h27 h32\nROL2 j32 T-33' : ''}`;
+  const LAY = {
+    e1hp: 'GND T-3\nVIN j5\nCH1 i5\nRS h5 h10\nCH g10 g15\nRH j15 T-15\nCH2 i15',
+    e1bp100: 'GND T-3\nVIN j5\nCH1 i5\nRS h5 h10\nCH g10 g15\nRH j15 T-15\nRL h15 h20\nCL j20 T-21\nCH2 i20',
+    e1lp: 'GND T-3\nVIN j5\nCH1 i5\nRS h5 h10\nRL g10 g15\nCL j15 T-15\nCH2 i15',
+    e2: `VCC T+3\nGND T-3\n${SINGLE}\nR1 T+10 j10\nw f10 e10 green\nQ1 d10 d11 d12\nw a10 a11 green\nR2 a12 B-12\nw b11 b17 green\nQ2 d16 d17 d18\nR4 a18 B-18\nw e16 f16 yellow\nQ3 g16 g17 g18\nw i16 j17 yellow\nR3 T+18 j18\nw i17 i23 yellow\nQ4 g22 g23 g24\nR5 T+24 j24\nw j23 j29 yellow\nQ5 g28 g29 g30\nR6 T+30 j30\nw f22 f28 orange\nR7 j28 T-28`,
+    e3bias: E3L + '\nw j11 T-11 black\nw j23 T-23 black', e3single: E3L + '\nw j23 T-23 black\nVIN j11\nCH1 i11\nCH2 f22', e3common: E3L + '\nw j11 j23 white\nVIN i11\nCH1 f11\nCH2 f22',
+    e4ce: E4L + '\nw e17 f17 orange', e4casc: E4L + '\nQ2 g17 g18 g19\nw f19 e17 orange\nRBB j18 T-18',
+    e5onset: 'VDD T+3\nGND T-3\nVGG f13\nAMM T+12 j12\nM1 g12 g13 g14\nw j14 T-15 black',
+    e5bias: E5L, e5cs: E5L + '\nVIN j5\nCH1 i5\nRS h5 h9\nC1 g13 g9\nC2 h17 h22\nRL j22 T-22\nCH2 f22\nw b19 b23 blue\nCS a23 B-23',
+    e6c: E6L(0, 'C'), e6d: E6L(0, 'D'), e6l: E6L(0, 'L'), e6zc: E6L(1, 'C'), e6zd: E6L(1, 'D')
+  };
+  LAY.e1bp1n = LAY.e1bp100;
+  const POL = { 4: ['CC1', 'CC2', 'CE'], 5: ['C1', 'CS'], 6: ['C1', 'C2', 'C3', 'COL'] };
+
+  function make(id) {
+    const pr = C.byId[id], ref = C.netOf(pr), by = {}; ref.elements.forEach(e => { by[e.name] = e; }); let wn = 1;
+    const parts = LAY[id].split('\n').map(line => {
+      const w = line.split(' '), n = w[0], e = by[n];
+      if (n === 'w') return { t: 'W', name: 'W' + wn++, h: [w[1], w[2]], color: w[3] };
+      if (n === 'GND') return { t: 'GND', name: 'GND', h: [w[1]] };
+      if (n === 'CH1' || n === 'CH2') return { t: 'CH', name: n, h: [w[1]] };
+      if (n === 'AMM') return { t: 'AMM', name: 'AMM', h: [w[1], w[2]] };
+      if (!e) throw new Error(id + ': ' + n);
+      if (e.type === 'V') return e.sin ? { t: 'GEN', name: n, h: [w[1]], amp: e.sin.amp, freq: e.sin.freq } : { t: 'PSU', name: n, h: [w[1]], value: e.dc };
+      if (e.type === 'Q' || e.type === 'M') return { t: e.type, name: n, h: w.slice(1, 4), model: e.model };
+      const o = { t: e.type, name: n, h: [w[1], w[2]], value: e.value }; if (e.type === 'C' && (POL[pr.exp] || []).includes(n)) o.pol = true; return o;
+    });
+    return { id, parts };
+  }
+  return { COLS, P, ROWY, RAILS, split, valid, pos, strip, nearest, shift, PINS, SPICE, extract, toNet, check, make, fmt };
+});
+
+/* Schematics on a 20 px grid. Connectivity is read back from the drawing itself and
+   compared with the handout netlist in test/schematics.js.
+   V/R/C/A name x1 y1 x2 y2 | Q npn, P pnp, M mos: name x y [m = mirrored] | F net x y = supply flag
+   G x y = ground | w x y x y ... = wire | L net x y = label at a point on that net */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Schematics = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  /* shift everything at x >= from by d grid units */
+  const sh = (s, from, d) => s.split('\n').map(l => { const w = l.split(' '), t = w[0], ix = t === 'G' ? [1] : t === 'w' ? w.map((_, i) => i).filter(i => i % 2) : 'VRCA'.includes(t) ? [2, 4] : [2]; ix.forEach(i => { if (+w[i] >= from) w[i] = +w[i] + d; }); return w.join(' '); }).join('\n');
+  const src1 = 'V VIN 2 5 2 9\nG 2 9\nw 2 5 2 3 4 3\nR RS 4 3 8 3\nL V_input 2 3\nL V_series 8 3\n';
+  const bp = src1 + 'C CH 8 3 12 3\nw 12 3 14 3\nR RH 14 3 14 8\nG 14 8\nR RL 14 3 19 3\nC CL 19 3 19 8\nG 19 8\nw 19 3 22 3\nL V_middle 13 3\nL V_output 22 3';
+  const e3 = 'R R1 8 2 8 6\nF V_supply 8 2\nQ Q1 8 8\nR R3 8 10 8 13\nQ Q2 16 8 m\nR R2 16 2 16 6\nF V_supply 16 2\nR R4 16 10 16 13\nw 8 13 16 13\nw 12 13 12 14\nQ Q3 12 16 m\nR R6 12 18 12 22\nF V_negative 12 22\nw 14 16 22 16\nQ Q4 24 16\nw 24 12 21 12 21 16\nw 24 12 24 14\nR R8 24 7 24 12\nF V_supply 24 7\nR R5 24 18 24 22\nF V_negative 24 22\nw 16 6 19 6\nL V_output 16 6\nL V_collector1 8 6\nL V_tail 12 13 b\nL V_reference 24 12\n';
+  const e3in = 'V VIN 3 9 3 13\nG 3 13\nw 3 9 3 8 6 8\nL V_input 3 8\n', gn = 'w 18 8 19 8 19 9\nG 19 9';
+  const e4 = 'V VIN 1 9 1 13\nG 1 13\nw 1 9 1 8 2 8\nR Rsig 2 8 6 8\nC CC1 6 8 10 8\nw 10 8 14 8\nR RB1 11 2 11 8\nF V_supply 11 2\nR RB2 11 8 11 14\nF V_negative 11 14\nQ Q1 16 8\nR RC 16 2 16 6\nF V_supply 16 2\nR RE 16 10 16 14\nF V_negative 16 14\nw 16 10 19 10\nC CE 19 10 19 14\nF V_negative 19 14\nw 16 6 18 6\nC CC2 18 6 22 6\nw 22 6 27 6\nR RL 24 6 24 11\nG 24 11\nC CL 27 6 27 11\nG 27 11\nL V_input 1 8\nL V_base 11.2 8\nL V_collector 16 6 l\nL V_emitter 19 10\nL V_output 27 6';
+  const e4c = 'V VIN 1 13 1 17\nG 1 17\nw 1 13 1 12 2 12\nR Rsig 2 12 6 12\nC CC1 6 12 10 12\nw 10 12 14 12\nR RB1 11 4 11 12\nF V_supply 11 4\nR RB2 11 12 11 18\nF V_negative 11 18\nQ Q1 16 12\nQ Q2 16 8 m\nR RBB 18 8 22 8\nw 22 8 22 9\nG 22 9\nR RC 16 1 16 5\nw 16 5 16 6\nF V_supply 16 1\nR RE 16 14 16 18\nF V_negative 16 18\nw 16 14 19 14\nC CE 19 14 19 18\nF V_negative 19 18\nw 16 5 18 5\nC CC2 18 5 22 5\nw 22 5 28 5\nR RL 25 5 25 10\nG 25 10\nC CL 28 5 28 10\nG 28 10\nL V_input 1 12\nL V_base 11.2 12\nL V_interstage 16 10\nL V_collector 16 5 l\nL V_emitter 19 14\nL V_output 28 5';
+  const e5 = 'R R1 10 3 10 10\nF V_supply 10 3\nR R2 10 10 10 16\nG 10 16\nw 10 10 12 10\nM M1 14 10\nR RD 14 3 14 8\nF V_supply 14 3\nR RSS 14 12 14 16\nG 14 16\nL V_gate 10.2 10\nL V_drain 14 8\nL V_source 14 12';
+  const e6 = (z, m) => (z ? 'V VIN -5 11 -5 15\nG -5 15\nw -5 11 -5 10 -4 10\nR Rtest -4 10 0 10\nw 0 10 2 10\nL V_S -5 10\nL V_input 1 10' : 'V VIN 1 11 1 15\nG 1 15\nw 1 11 1 10 2 10\nL V_input 1 10') +
+    '\nC C3 6 10 2 10\nw 6 10 9 10\nR R1 7 3 7 10\nF V_supply 7 3\nR R2 7 10 7 16\nG 7 16\nQ Q1 11 10\nR RC1 11 3 11 8\nF V_supply 11 3\nR RE1 11 12 11 17\nG 11 17\nw 11 8 17 8\nQ Q2 19 8\nR RC2 19 2 19 6\nF V_supply 19 2\nR RE21 19 10 19 13\nR RE22 19 13 19 17\nG 19 17\nw 19 13 22 13\nC C2 22 13 22 17\nG 22 17\nw 19 6 27 6\nL V_base1 7.2 10\nL V_collector1 14 8\nL V_emitter1 11 12 l\nL V_emitter2 19 10 l\nL V_junction 19 13 l\nL V_output 24 6' +
+    (m === 'D' ? '' : '\nw 11 12 13 12 13 20 14 20\nR RF1 14 20 18 20') + (m === 'C' ? '\nC C1 22 20 18 20\nw 22 20 26 20 26 6' : '') +
+    (m === 'L' ? '\nC C1 18 20 22 20\nw 22 20 24 20 24 21\nG 24 21\nC COL 27 6 27 10\nR ROL1 27 10 27 14\nR ROL2 27 14 27 18\nG 27 18' : '');
+  const S = {
+    e1hp: src1 + 'C CH 8 3 12 3\nw 12 3 17 3\nR RH 14 3 14 8\nG 14 8\nL V_output 17 3', e1bp100: bp, e1bp1n: bp,
+    e1lp: src1 + 'R RL 8 3 13 3\nC CL 13 3 13 8\nG 13 8\nw 13 3 16 3\nL V_output 16 3',
+    e2: 'w 5 1 25 1\nF V_supply 15 1\nR R1 5 1 5 7\nw 5 7 5 10\nQ Q1 5 12 m\nw 7 12 7 9 5 9\nw 7 12 9 12\nQ Q2 11 12\nR R2 5 14 5 18\nG 5 18\nR R4 11 14 11 18\nG 11 18\nP Q3 11 6 m\nR R3 11 1 11 4\nw 11 8 11 10\nw 13 6 13 9 11 9\nw 13 6 16 6\nP Q4 18 6\nR R5 18 1 18 4\nw 15 6 15 10 22 10 22 6 23 6\nP Q5 25 6\nR R6 25 1 25 4\nw 18 8 18 12 28 12\nw 25 8 25 12\nR R7 28 12 28 17\nG 28 17\nL V_reference 7 9\nL V_transfer 13 9\nL V_output 28 12',
+    e3bias: e3 + gn + '\nw 6 8 5 8 5 9\nG 5 9', e3single: e3 + e3in + gn, e3common: e3 + e3in + 'w 5 8 5 0 21 0 21 8 18 8',
+    e4ce: sh(e4, 14, 2), e4casc: sh(e4c, 14, 2),
+    e5onset: 'V VGG 4 9 4 13\nG 4 13\nw 4 9 4 8 8 8\nM M1 10 8\nG 10 10\nw 10 6 10 4 11 4\nA AMM 15 4 11 4\nw 15 4 17 4 17 6\nV VDD 17 6 17 10\nG 17 10\nL V_gate 5 8\nL V_drain 10 5',
+    e5bias: sh(e5, 11.5, 2), e5cs: sh(e5 + '\nV VIN 1 11 1 15\nG 1 15\nw 1 11 1 10 2 10\nR RS 2 10 6 10\nC C1 10 10 6 10\nw 14 12 17 12\nC CS 17 12 17 16\nG 17 16\nw 14 8 16 8\nC C2 16 8 20 8\nw 20 8 24 8\nR RL 22 8 22 13\nG 22 13\nL V_input 1 10\nL V_output 24 8', 11.5, 2),
+    e6c: sh(e6(0, 'C'), 8.5, 2), e6d: sh(e6(0, 'D'), 8.5, 2), e6l: sh(e6(0, 'L'), 8.5, 2), e6zc: sh(e6(1, 'C'), 8.5, 2), e6zd: sh(e6(1, 'D'), 8.5, 2)
+  };
+  function parse(id) {
+    return S[id].trim().split('\n').map(l => {
+      const w = l.split(' '), t = w[0];
+      if (t === 'G') return { t, x: +w[1], y: +w[2], pins: { 1: [+w[1], +w[2]] } };
+      if (t === 'w') { const a = w.slice(1).map(Number), pts = []; for (let i = 0; i < a.length; i += 2) pts.push([a[i], a[i + 1]]); return { t, pts }; }
+      if (t === 'F' || t === 'L') return { t, net: w[1], x: +w[2], y: +w[3], a: w[4], pins: { 1: [+w[2], +w[3]] } };
+      if ('QPM'.includes(t)) { const x = +w[2], y = +w[3], m = w[4] === 'm', b = [x + (m ? 2 : -2), y], u = [x, y - 2], d = [x, y + 2]; return { t, name: w[1], x, y, m, pins: t === 'Q' ? { C: u, B: b, E: d } : t === 'P' ? { E: u, B: b, C: d } : { D: u, G: b, S: d } }; }
+      return { t, name: w[1], pins: { 1: [+w[2], +w[3]], 2: [+w[4], +w[5]] } };
+    });
+  }
+  /* geometric connectivity: wire ends and pins join whatever they touch; plain crossings do not */
+  function connect(items) {
+    const up = {}, k = p => p[0] + ',' + p[1], find = a => { if (up[a] === undefined) up[a] = a; while (up[a] !== a) a = up[a]; return a; }, join = (a, b) => { up[find(a)] = find(b); };
+    const segs = [], pts = [];
+    for (const i of items) { if (i.t === 'w') { i.pts.forEach((p, n) => { if (n) { join(k(i.pts[n - 1]), k(p)); segs.push([i.pts[n - 1], p]); } }); pts.push(i.pts[0], i.pts[i.pts.length - 1]); } else pts.push(...Object.values(i.pins)); }
+    const on = (p, [a, b]) => (a[0] === b[0] ? p[0] === a[0] && (p[1] - a[1]) * (p[1] - b[1]) <= 0 : p[1] === a[1] && (p[0] - a[0]) * (p[0] - b[0]) <= 0);
+    for (const p of pts) for (const s of segs) if (on(p, s)) join(k(p), k(s[0]));
+    for (const i of items) { if (i.t === 'G') join(k(i.pins[1]), '0'); if (i.t === 'F') join(k(i.pins[1]), 'net:' + i.net); }
+    return { root: p => find(k(p)), segs, pts, on };
+  }
+  return { ids: Object.keys(S), parse, connect };
+});
+
+/* Exam notes: build cautions and short answers to the handouts' own review questions. */
+(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.Guide = factory(); })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  return {
+    1: {
+      short: 'Filtreler', title: 'Pasif filtreler',
+      tips: ['CH1 jeneratör ucunda (RS\'den önce), CH2 çıkışta. Kazanç = CH2 / CH1.', 'CH 1 µF filmdir, kutbu yoktur. İki yöne de takılabilir.', 'Prob ×10 ve kanal menüsü 10X olmalı. İkisi uyuşmazsa okuma 10 kat yanlış çıkar.', 'Ölçmeden önce iki probu da jeneratöre takıp aynı genliği okuduklarını gör, probu kare dalgayla kompanze et.'],
+      qa: [
+        ['Seri kondansatör + GND\'ye direnç (high-pass) nerede kullanılır?', 'Yükselteç katları arasında ve ses girişinde AC kuplaj için. DC\'yi keser, böylece bir katın bias noktası diğerini bozmaz, sinyal ise geçer.'],
+        ['High-pass\'in yüksek frekans kazancı neden 1\'den küçük? RS olmasaydı?', 'Yüksek frekansta CH kısa devre gibidir, geriye RS–RH gerilim bölücüsü kalır: 2.2k / 3.2k = 0.6875 = −3.25 dB. RS olmasa kazanç 1 (0 dB) olurdu.'],
+        ['Cut-off neden geçiş bandının 3 dB altında, mutlak −3 dB\'de değil?', 'Cut-off, gücün geçiş bandındakinin yarısına indiği yerdir, yani devrenin kendi referansına göredir. Bu devre bandın ortasında zaten −3.25 dB. Aranacak seviye −6.26 dB\'dir.'],
+        ['Zaman sabitini hangi direnç belirler?', 'Kondansatörün uçlarından bakınca görülen Thevenin direnci (kaynak kısa devre). High-pass: RS+RH = 3.2k, fL = 1/(2π·3.2k·1µ) = 49.7 Hz. Low-pass: RS+RL = 3.2k, fH = 497 kHz.'],
+        ['Band-pass\'te alt ve üst cut-off\'u ne belirler?', 'Alt: CH ile RS+RH. Üst: CL ile gördüğü direnç RL + (RS∥RH) = 2.2k + 687.5 = 2.89k. Örnek: low-pass gürültü/anti-aliasing filtresi, band-pass radyo kanal seçimi veya ses bandı.'],
+        ['CL 100 pF → 1 nF olunca neden fH değişti, fL değişmedi?', 'fL civarında (50 Hz) CL\'nin empedansı megaohm düzeyindedir, etkisi yoktur. fH ise CL ile ters orantılı: 551 kHz → 55 kHz. İki bölüm birbirini yüklediği için ayrı ayrı bulunan cevaplar çarpılamaz. Pratikte araya buffer (op-amp izleyici) konur.'],
+        ['×10 ve ×1 prob fH\'yi nasıl değiştirir?', 'Prob kapasitesi CL\'ye paralel eklenir. ×10 (~15 pF): 551 kHz → yaklaşık 479 kHz. ×1 (~100 pF): yaklaşık 276 kHz. Ölçüm düşük çıkmıyorsa CL toleransına, prob ayarına ve kanal menüsüne bak.'],
+        ['İki noktadan cut-off nasıl bulunur, neden log f?', 'f = f1·(f2/f1)^((hedef−A1)/(A2−A1)). Bode eğrisi dB – log f ekseninde düze yakındır, bu yüzden doğrusal interpolasyon log f\'ye göre yapılır.']
+      ]
+    },
+    2: {
+      short: 'Akım kaynağı', title: 'BJT akım kaynağı',
+      tips: ['Q1, Q2 BC547B (NPN), Q3, Q4, Q5 BC556B (PNP). İkisinin bacak sırası aynı (C-B-E), yazıyı mutlaka oku.', 'Diyot bağlı olanlar: Q1 ve Q3 (collector–base kısa).', 'PNP\'lerde emitter +15 V tarafına, 100 Ω üzerinden gider.', 'Yükü değiştirirken önce beslemeyi kapat. Akımı V_output / R7 ile hesapla.'],
+      qa: [
+        ['İdeal hesap ile LTspice akımı neden farklı?', 'Elde VBE = 0.7 V, β = ∞, Early etkisi yok varsayılır: Iref = (15−0.7)/2300 = 6.22 mA, Iload = 2·Iref = 12.43 mA. Modelde VBE ≈ 0.69 V, base akımları sonludur ve VCE büyüdükçe IC artar (Early). 220 Ω\'da 12.61 mA çıkar.'],
+        ['2200 Ω\'da akım neden düşüyor?', '12.4 mA × 2200 Ω = 27 V gerekir ama besleme 15 V. Çıkış 14.56 V\'a dayanır, Q4 ve Q5 doyuma girer (base–collector da iletime geçer). Akım 6.6 mA\'e düşer, artık akım kaynağı değildir.'],
+        ['Beş yük akımı karşılaştırılınca farkları ne açıklar?', '220–820 Ω arasında küçük düşüş Early etkisi (sonlu Rout). Tüm değerlerin birlikte kayması R1 ve emitter dirençlerinin toleransı, β farkı. 2200 Ω\'daki büyük fark doyum.'],
+        ['4 noktalı Rout fit\'i neden hassas?', 'Akım 220 Ω\'dan 820 Ω\'a yalnızca 0.16 mA değişir. Birkaç mV\'luk ya da %1\'lik direnç hatası bu farkı kapatır ve eğimi tamamen değiştirir. Fark çözülemiyorsa sonlu bir Rout iddia edilemez, "ölçüm sınırının üstünde" denir.'],
+        ['İdeal akım kaynağında Rout neden sonsuz?', 'Akım yük geriliminden bağımsızsa ΔI = 0 olur, Rout = ΔV/ΔI → ∞.'],
+        ['Emitter dirençleri ne işe yarar?', 'Transistörler arası VBE farkını bastırıp akımları eşitler ve yerel geri beslemeyle Rout\'u yükseltir.']
+      ]
+    },
+    3: {
+      short: 'Diferansiyel', title: 'Diferansiyel yükselteç',
+      tips: ['±15 V: iki kaynağın ortak ucu GND. Önce GND\'yi, sonra beslemeleri bağla.', 'Q4 diyot bağlı (C–B kısa). Q3 kuyruk akım kaynağı.', 'Çıkış Q2\'nin collector\'ı. Giriş Q1\'in base\'i (vp).', 'Bias ölçümünde vp ve vn ikisi de GND\'de. Boşta base bırakma.', 'Parça listesinde R7 yok, atlanmış numara normal.'],
+      qa: [
+        ['p-p oranı kazancın işaretini verir mi? vout, vp ile aynı fazda mı?', 'Vermez, p-p her zaman pozitiftir. İşaret faza bakılarak bulunur. Çıkış Q2 collector\'ından alındığı için vout, vp ile aynı fazdadır: vp artar → Q1 akımı artar → Q2 akımı azalır → V_output yükselir.'],
+        ['Ortak giriş kazancı neden sıfır değil?', 'Kuyruk akım kaynağının (Q3) çıkış direnci sonludur, transistörler ve dirençler tam eş değildir. LTspice: 0.0156 V/V (çıkış 1.56 mVpp).'],
+        ['Gürültüye yakın çıkış nasıl raporlanır?', 'Kesin değer verilmez. Gürültü tabanı ölçülür ve "çıkış ≤ X mVpp" şeklinde üst sınır yazılır, ölçek ve averaging belirtilir.'],
+        ['İki kazancın oranına CMRR denir mi?', 'Doğrudan denmez. CMRR = |Ad/Acm| tanımında Ad saf diferansiyel kazançtır. Tek girişli ölçümde hem diferansiyel hem ortak bileşen (vp/2) vardır. Acm çok küçükse yaklaşık değer verir, bunu belirtmek gerekir.'],
+        ['Tek girişli oran neden otomatik olarak Ad değil?', 'Tek girişte vid = vp ama vicm = vp/2: Vout/vp = Ad + Acm/2. Ayrıca sonlu genlikte tanh biçimli doğrusal olmama etkisi girer. Burada R3 ve R4 devreyi doğrusallaştırdığı için fark küçüktür: küçük sinyal 38.0, 100 mVpp girişte 37.9.'],
+        ['İdeal bias akımları?', 'IEE = (30−0.7)/15.1k = 1.94 mA, kollar yarı yarıya: IC1 = IC2 = 0.97 mA, V_output = 15 − 9.7 = 5.3 V. LTspice: 0.985 mA ve 5.15 V.']
+      ]
+    },
+    4: {
+      short: 'BJT frekans', title: 'BJT frekans cevabı: CE ve cascode',
+      tips: ['CC1\'in + ucu jeneratör tarafına bakar, çünkü base yaklaşık −5.2 V\'tadır.', 'CE\'nin − ucu GND\'ye değil −15 V rayına gider.', 'CC2\'nin + ucu collector tarafına.', 'Cascode\'da Q2\'nin base\'i 100 Ω ile GND\'ye. Q2 emitter = Q1 collector.', 'Osiloskopta 50 Ω sonlandırma seçme.'],
+      qa: [
+        ['Kaynak–çıkış kazancı neden base–collector kazancından çok küçük?', 'Rsig = 100k, base\'ten görülen giriş direnciyle (RB1∥RB2∥rπ ≈ 8k) bölücü oluşturur, base\'e sinyalin yalnızca ~%9\'u ulaşır. Base–collector kazancı ≈ −143 (elle −gm(RC∥RL) ≈ −175, Early etkisi hariç), kaynaktan çıkışa ≈ −12.5.'],
+        ['Cascode bütün yüksek frekans sınırlarını kaldırır mı?', 'Hayır. Yalnızca Q1\'deki Miller çarpımını azaltır. Girişteki Rsig–Cπ kutbu, Q2 collector\'ındaki Cµ, CL ve prob kapasitesi kalır. fH 71.3 kHz → 350 kHz olur, sonsuz olmaz.'],
+        ['10 pF çıkış kondansatörlü devreyi prob nasıl etkiler?', '×10 prob ~10–15 pF ekler, yani çıkış kapasitesini iki katından fazla yapar. Çıkış kutbunu aşağı çeker. Etkisi en çok cascode\'da görülür.'],
+        ['Miller etkisini hangi ölçümler destekler?', 'Orta bant kazancı neredeyse aynıyken (21.99 / 21.82 dB) fH\'nin 4.9 kat artması ve V_interstage\'de sinyalin çok küçük olması. Q1\'in kazancı ≈ −1\'e iner, Cµ(1+|A|) küçülür.'],
+        ['Üst cut-off cihazın güvenilir aralığı dışındaysa?', 'Yalnızca alt sınır yazılır: "fH > ölçülen en yüksek güvenilir frekans". Sayı uydurulmaz.'],
+        ['İki yükseltecin karşılaştırması?', 'CE: 21.99 dB, fL 104 Hz, fH 71.3 kHz. Cascode: 21.82 dB, fL 102 Hz, fH 350 kHz (LTspice, −3 dB, dekat başına 100 nokta). Föydeki .ac dec 10 ile imleç 70.8 ve 348 kHz okur, çünkü noktalar seyrektir. Kazanç ve fL aynı kalır, bant genişliği yaklaşık 5 kat artar.']
+      ]
+    },
+    5: {
+      short: 'FET frekans', title: 'FET frekans cevabı (BS107)',
+      tips: ['BS107 bacakları: yazılı düz yüz sana bakarken D-G-S.', 'Eşik testinde ampermetre drain\'e seri girer, 5 V kaynağın akım sınırı 5 mA.', 'CS\'nin + ucu source\'a, C1\'in + ucu gate\'e, C2\'nin föydeki + ucu drain\'e.', 'MOSFET gate\'i statikten zarar görür: önce kendini topraklı metale değdir, gate\'i boşta bırakma.'],
+      qa: [
+        ['Eşik testinde neden pozitif VGS artırılıyor?', 'BS107 n-kanal enhancement MOSFET\'tir. Kanal ancak gate source\'a göre pozitifken oluşur. Negatif VGS daha da kapatır, drain gerilimi kanal oluşturmaz.'],
+        ['Ders eşiği, üretici eşiği ve model VTO neden farklı?', 'Ders tanımı ID = 5 µA anındaki VGS (modelde 1.555 V). Üretici çok daha büyük bir akımda ve geniş min–max aralığıyla verir. VTO = 1.55 V, karekök modelinin matematiksel parametresidir.'],
+        ['Bias devresinde VGS neden VG\'den küçük?', 'Akım RSS üzerinde gerilim düşürür: VS = ID·RSS = 7.85 mA × 560 = 4.39 V. VGS = 6.08 − 4.39 = 1.68 V. Bu aynı zamanda bias\'ı kararlı yapan geri beslemedir.'],
+        ['Bypass sıfırı ile kutbu neden farklı? fL\'yi neden tek başına vermez?', 'Sıfır: 1/(2π·RSS·CS) = 28.4 Hz. Kutupta CS, RSS∥(1/gm) görür: ≈ 1.75 kHz. Toplam fL\'ye C1 ve C2\'nin kutupları da katılır: 1757 Hz.'],
+        ['100 mVpp\'de kazanç neden küçük sinyalden farklı olabilir?', 'ID ∝ (VGS−Vth)² olduğundan gm sinyalle birlikte değişir. Tepeler kesilmeden de üst ve alt yarı dalgalar farklı büyür. Aşırı sürme gerilimi yalnızca 0.13 V, 50 mV tepe buna göre küçük değildir. Çıkış 9.41 Vpp, kazanç 94 (küçük sinyalde 97).'],
+        ['Kazanç/cut-off farkını hangi kanıt açıklar?', 'Ölçülen ID ve VGS\'den gm\'i hesapla: gm = 2·ID/(VGS−Vth). Eşik ve KP parçadan parçaya çok değişir. fH farkında prob ve breadboard kapasitesine, fL farkında CS toleransına (±%20) bak.']
+      ]
+    },
+    6: {
+      short: 'Geri besleme', title: 'Geri beslemeli yükselteç',
+      tips: ['DİKKAT: Föydeki Diotec 2N2222A\'nın sırası E-B-C, BC547\'nin tersi. P2N2222A ise C-B-E olabilir. Eline geçen parçanın datasheet\'ine bak.', 'Geri besleme: Q2 collector → C1 → RF1 47k → Q1 emitter.', 'C3\'ün + ucu Q1 base\'ine, C1\'in + ucu çıkışa, C2\'nin + ucu RE21–RE22 birleşimine.', 'L devresinde C1 ters döner: + ucu RF1\'e, − ucu GND\'ye.', 'D için yalnızca RF1–C1 kolunu sök, başka hiçbir şeyi değiştirme.'],
+      qa: [
+        ['Neden voltage-series (series-shunt) geri besleme?', 'Çıkıştan gerilim örneklenir (Q2 collector\'ına paralel = shunt), girişte ise gerilim olarak seri çıkarılır: hata sinyali vbe1 = vb1 − ve1. Karıştırma noktası Q1 emitter\'ı, örnekleme noktası V_output.'],
+        ['GBW tam sabit mi?', 'Tam değil. C: 12.10 × 1.054 MHz = 12.7 MHz. D: 26.83 × 450 kHz = 12.1 MHz. L: 26.31 × 471 kHz = 12.4 MHz. Yaklaşık sabit, çünkü devre tek kutuplu ideal değil ve yükleme değişiyor.'],
+        ['Af ≈ 1/βf ne zaman doğru?', 'Yalnızca Aβ ≫ 1 iken. Burada βf = 2.2/(2.2+47) = 0.0447, Aβ = 26.3 × 0.0447 = 1.18. 1/βf = 22.4 ama gerçek Af = 26.3/2.18 = 12.1. Yaklaşım burada geçersiz.'],
+        ['C, D ve L\'de yükleme nasıl değişiyor?', 'D: RF1 yok, ne Q1 emitter\'ı ne çıkış yükleniyor, kazanç 26.8. L: RF1 emitter\'dan GND\'ye, ayrıca çıkışa 47k+2.2k, kazanç 26.3 (açık çevrim ama yüklemeli). C: aynı kol geri besleme yapıyor, 12.1. L yaklaşıktır, çünkü RF1 üzerinden ileri geçiş ve frekansa bağlı yük tam taklit edilmez.'],
+        ['Test direncinin iki yanındaki gerilimler neredeyse eşitse Zin belirsizliği?', 'Zin = Rtest·V1/(VS−V1). Fark küçükse, iki kanalın küçük hataları farkta büyür ve Zin hatası patlar. Rtest, Zin mertebesinde seçilmeli. Burada 10k ile VS = 200, V1 ≈ 128 mVpp, fark rahat ölçülür.'],
+        ['Geri besleme Zin\'i neden az değiştirdi?', 'Seri karıştırma transistörün giriş direncini büyütür ama R1∥R2 = 18.0k buna paraleldir ve baskındır. LTspice: C 17.7k, D 17.3k.'],
+        ['Geri beslemeyle ne kazandık, ne kaybettik?', 'Kazanç 26.8 → 12.1\'e düştü. Karşılığında fH 450 kHz → 1.05 MHz oldu, fL 34.7 → 18.4 Hz\'e indi, distorsiyon ve parçaya duyarlılık azaldı.']
+      ]
+    }
+  };
+});
+
+const REF={"e1hp":{"v":{"V_input":0,"V_series":0,"V_output":0},"ic":{},"gain":-3.265275660888512,"phase":2.8473120743375793,"cut":{"refDb":-3.2545459500614227,"refMag":0.6874999999914969,"refF":10000000,"fL":49.738836904558426,"fH":null},"vpp":3.4334080784258534},"e1bp100":{"v":{"V_input":0,"V_series":0,"V_middle":0,"V_output":0},"ic":{},"gain":-3.2557435853642427,"phase":0.05017613668581928,"cut":{"refDb":-3.2557401862521145,"refMag":0.6874054810676967,"refF":5248.074602497665,"fL":49.72755539464989,"fH":551294.0476731764},"vpp":3.4370041089981775},"e1bp1n":{"v":{"V_input":0,"V_series":0,"V_middle":0,"V_output":0},"ic":{},"gain":-3.267046215770089,"phase":-0.6532606960388728,"cut":{"refDb":-3.2664809303749918,"refMag":0.6865559787594041,"refF":1659.586907437544,"fL":49.62622822184614,"fH":55241.446141383334},"vpp":3.4325998901464705},"e1lp":{"v":{"V_input":0,"V_series":0,"V_output":0},"ic":{},"gain":-0.00001755670964416803,"phase":-0.11519984476492201,"cut":{"refDb":-1.7557510183553442e-11,"refMag":0.9999999999979786,"refF":1,"fL":null,"fH":497329.8017732646},"vpp":4.999989875679899},"e2":{"v":{"V_supply":15,"V_reference":1.3103229195954715,"V_emitter1":0.6203667933492777,"V_transfer":13.700143713658614,"V_emitter2":0.6251093833766309,"V_emitter3":14.379404716558513,"V_output":2.773943907319711,"V_emitter4":14.368246780794474,"V_emitter5":14.368246780794474},"ic":{"Q1":0.006180973349344598,"Q2":0.006232181276165584,"Q3":-0.006185836558753426,"Q4":-0.0063044179711814865,"Q5":-0.0063044179711814865},"sweep":{"220":2.773943907319711,"330":4.1520634936535155,"750":9.349532307915876,"820":10.204256115359904,"2200":14.56201611140077}},"e3bias":{"v":{"V_supply":15,"V_negative":-15,"V_reference":-14.149490956430943,"V_emitter4":-14.806247420608123,"V_tail":-0.7353305923850627,"V_emitter3":-14.801690183359947,"V_collector1":5.14557962561701,"V_emitter1":-0.6364643642240553,"V_output":5.14557962561701,"V_emitter2":-0.6364643642240553},"ic":{"Q4":0.0019306471713859458,"Q3":0.001977324563220156,"Q1":0.0009854420374383007,"Q2":0.0009854420374383007}},"e3single":{"v":{"V_supply":15,"V_negative":-15,"V_input":0,"V_reference":-14.149490956430943,"V_emitter4":-14.806247420608123,"V_tail":-0.7353305923850627,"V_emitter3":-14.801690183359947,"V_collector1":5.14557962561701,"V_emitter1":-0.6364643642240553,"V_output":5.14557962561701,"V_emitter2":-0.6364643642240553},"ic":{"Q4":0.0019306471713859458,"Q3":0.001977324563220156,"Q1":0.0009854420374383007,"Q2":0.0009854420374383007},"gain":31.59909499280127,"phase":-0.006572967383714636,"cut":{"refDb":31.59909499280127,"refMag":38.01497853848384,"refF":1000.0000000000074,"fL":null,"fH":9369839.180994473},"vpp":3.7917477069846064},"e3common":{"v":{"V_supply":15,"V_negative":-15,"V_input":0,"V_reference":-14.149490956430943,"V_emitter4":-14.806247420608123,"V_tail":-0.7353305923850627,"V_emitter3":-14.801690183359947,"V_collector1":5.14557962561701,"V_emitter1":-0.6364643642240553,"V_output":5.14557962561701,"V_emitter2":-0.6364643642240553},"ic":{"Q4":0.0019306471713859458,"Q3":0.001977324563220156,"Q1":0.0009854420374383007,"Q2":0.0009854420374383007},"gain":-36.162710401551955,"phase":179.89651805066708,"vpp":0.0015554731100362318},"e4ce":{"v":{"V_supply":15,"V_negative":-15,"V_input":0,"V_series":-5.18323479073664e-13,"V_base":-5.183234790737159,"V_collector":5.843007660103904,"V_emitter":-5.815522441483137,"V_output":5.843007660103845e-14},"ic":{"Q1":0.0009156992339895584},"gain":21.953892426379728,"phase":-174.49204876355265,"cut":{"refDb":21.98849032679561,"refMag":12.572583143879307,"refF":2691.534803926887,"fL":103.84428379863787,"fH":71265.36221135166},"vpp":1.2507955717335557},"e4casc":{"v":{"V_supply":15,"V_negative":-15,"V_input":0,"V_series":-5.200683329394918e-13,"V_base":-5.2006833293954395,"V_interstage":-0.6343525974527099,"V_emitter":-5.835349756965405,"V_collector":5.894864863891522,"V_base2":-0.0002941260750410484,"V_output":5.894864863891462e-14},"ic":{"Q1":0.000913454774361209,"Q2":0.0009105135136114819},"gain":21.773370218750536,"phase":-173.9898301009511,"cut":{"refDb":21.815346206556868,"refMag":12.324443277008353,"refF":6025.595860743506,"fL":101.88851640780395,"fH":350266.65270188457},"vpp":1.2253204050185484},"e5onset":{"v":{"V_gate":1.555,"V_drain":5},"ic":{},"onset":1.5549400550151833},"e5bias":{"v":{"V_supply":18,"V_gate":6.079470198675496,"V_drain":10.15209911406385,"V_source":4.394824496123887},"ic":{}},"e5cs":{"v":{"V_supply":18,"V_input":0,"V_series":6.079470198673437e-15,"V_gate":6.079470198673444,"V_drain":10.152099114067774,"V_source":4.394824496121869,"V_output":1.0152099114067763e-14},"ic":{},"gain":39.71446220625097,"phase":-170.57555006038248,"cut":{"refDb":39.81733330816286,"refMag":97.91893141892591,"refF":29176.28520551071,"fL":1756.9899124787441,"fH":487268.31459769927},"vpp":9.405965665580245},"e6c":{"v":{"V_supply":15,"V_input":0,"V_base1":2.626777011938746,"V_collector1":6.016397461272385,"V_emitter1":1.9751369457326744,"V_output":11.593934135010977,"V_emitter2":5.3615235758682855,"V_junction":4.874112341698421,"V_feedback":1.9751369457331265},"ic":{"Q1":0.0008934562459946468,"Q2":0.0010321411712096071},"gain":21.655626145607272,"phase":0.4699029844569249,"cut":{"refDb":21.655626145607272,"refMag":12.099886799144992,"refF":1995.2623149688118,"fL":18.382799711605273,"fH":1053787.0181623402},"vpp":2.4173537300316355},"e6d":{"v":{"V_supply":15,"V_input":0,"V_base1":2.626777011938237,"V_collector1":6.016397461276664,"V_emitter1":1.9751369457321795,"V_output":11.593934135004663,"V_emitter2":5.361523575872514,"V_junction":4.874112341702265},"ic":{"Q1":0.0008934562459916862,"Q2":0.0010321411712096071},"gain":28.57218048589752,"phase":0.8341703261944998,"cut":{"refDb":28.57218048589752,"refMag":26.829280392041635,"refF":1995.2623149688118,"fL":34.697000519193054,"fH":450223.0533215766},"vpp":5.2901165619682295},"e6l":{"v":{"V_supply":15,"V_input":0,"V_base1":2.626777011938645,"V_collector1":6.016397461279992,"V_emitter1":1.9751369457325958,"V_output":11.593934135017241,"V_emitter2":5.36152357587594,"V_junction":4.874112341705379,"V_feedback":1.975136945732503,"V_load1":5.7042155944282e-13,"V_load2":2.550665509703667e-14},"ic":{"Q1":0.0008934562459946468,"Q2":0.0010321411712096071},"gain":28.402342121127266,"phase":0.845026518267817,"cut":{"refDb":28.402342121127266,"refMag":26.30977330504559,"refF":1995.2623149688118,"fL":34.708498368648236,"fH":471197.89890302246},"vpp":5.176202318331409},"e6zc":{"v":{"V_supply":15,"V_S":0,"V_input":2.6267770119387196e-14,"V_base1":2.626777011938746,"V_collector1":6.016397461272385,"V_emitter1":1.9751369457326744,"V_output":11.593934135010977,"V_emitter2":5.3615235758682855,"V_junction":4.874112341698421,"V_feedback":1.9751369457331265},"ic":{"Q1":0.0008934562459946468,"Q2":0.0010321411712096071},"gain":-3.896832090823772,"phase":-0.1539063141096859,"zin":[17661.43645573582,-131.23537361641877],"vpp":0.1276992931594445},"e6zd":{"v":{"V_supply":15,"V_S":0,"V_input":2.6267770119382103e-14,"V_base1":2.626777011938237,"V_collector1":6.016397461276664,"V_emitter1":1.9751369457321795,"V_output":11.593934135004663,"V_emitter2":5.361523575872514,"V_junction":4.874112341702265},"ic":{"Q1":0.0008934562459916862,"Q2":0.0010321411712096071},"gain":-3.96396049470778,"phase":-0.2045740293674529,"zin":[17289.801832251855,-168.47917842429652],"vpp":0.1267167346761151}};
+{
+  'use strict';
+  const E = Engine, C = Circuits, B = Board, Sc = Schematics, $ = s => document.querySelector(s), fmt = B.fmt, clone = o => JSON.parse(JSON.stringify(o));
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const store = { get(k) { try { return JSON.parse(localStorage.getItem('ee3012.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('ee3012.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
+  const MODELS = { BC547B: 'BC547B (C-B-E)', BC556B: 'BC556B PNP (C-B-E)', '2N2222': '2N2222A Diotec (E-B-C)', P2N2222: 'P2N2222A (C-B-E)' }, SHOW = { '2N2222': '2N2222A', P2N2222: 'P2N2222A' };
+  const TABS = [['sema', 'Şema'], ['dc', 'Multimetre'], ['skop', 'Osiloskop'], ['bode', 'Bode'], ['tara', 'Tarama'], ['kur', 'Kurulum'], ['soru', 'Sorular']];
+  const S = { id: 'e2', board: null, tool: null, pend: [], sel: -1, net: null, undo: [], redo: [], tab: 'sema', eng: 'js', bridge: false, opEng: 'js', opJs: null, run: 0, ctl: null, step: null, r: null, op: null, seq: 0, zoom: 1, dmm: null, drag: null, prev: null, coup: 'AC', sweep: null };
+
+  /* ---------- simulation back ends ---------- */
+  const worker = (() => { try {
+    const src = $('#engine-src').textContent + ';onmessage=e=>{const {id,f,a}=e.data;try{postMessage({id,r:self.Engine[f](...a)})}catch(x){postMessage({id,e:x.message})}}';
+    const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))), wait = {}; let n = 0, dead = false;
+    w.onmessage = e => { const p = wait[e.data.id]; delete wait[e.data.id]; if (p) e.data.e ? p[1](new Error(e.data.e)) : p[0](e.data.r); };
+    w.onerror = () => { dead = true; for (const k in wait) { const p = wait[k]; delete wait[k]; p[2](); } };
+    return (f, ...a) => dead ? Promise.resolve().then(() => E[f](...a)) : new Promise((ok, no) => { const id = ++n; wait[id] = [ok, no, () => { try { ok(E[f](...a)); } catch (x) { no(x); } }]; w.postMessage({ id, f, a }); });
+  } catch { return (f, ...a) => Promise.resolve().then(() => E[f](...a)); } })();
+  const key = n => 'v(' + E.spiceName(n).toLowerCase() + ')', nodesOf = net => [...new Set(net.elements.flatMap(e => e.nodes))].filter(n => n !== '0');
+  const memo = new Map();
+  async function api(kind, net, a, want) {
+    const body = JSON.stringify({ kind, elements: net.elements, temp: net.temp, a, want }), ctl = S.ctl; if (memo.has(body)) return memo.get(body); let q;
+    try { q = await fetch('/api/sim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal: ctl.signal }); } catch { throw new Error('köprü yanıt vermiyor, LTspice-ile-baslat.bat penceresi açık mı?'); }
+    const j = await q.json(); if (!q.ok) throw new Error(j.error); memo.set(body, j); if (memo.size > 40) memo.delete(memo.keys().next().value); return j;
+  }
+  const JS = {
+    op: net => worker('op', net), ac: (net, a, want) => worker('ac', net, E.decades(a.ppd, a.f1, a.f2), want), tran: (net, a, want) => worker('tran', net, Object.assign({ want }, a)),
+    async many(nets, a, want) { const r = []; for (const n of nets) r.push({ o: await JS.op(n), h: a && await JS.ac(n, a, want) }); return r; }
+  };
+  const LT = {
+    async op(net) {
+      const j = await api('op', net), o = { v: { 0: 0 }, i: {}, dev: {} }, d = j.data; for (const n of nodesOf(net)) o.v[n] = d[key(n)][0];
+      for (const e of net.elements) { const k = e.name.toLowerCase(); if (e.type === 'R') o.i[e.name] = (o.v[e.nodes[0]] - o.v[e.nodes[1]]) / e.value; if (e.type === 'V') { const w = d[`i(${k[0] === 'v' ? k : 'v_' + k})`]; if (w) o.i[e.name] = w[0]; } if (e.type === 'Q') { const q = k[0] === 'q' ? k : 'q_' + k; o.dev[e.name] = { ic: d[`ic(${q})`][0], ib: d[`ib(${q})`][0], ie: d[`ie(${q})`][0] }; } if (e.type === 'M') { const x = d[`ix(x_${k}:3)`]; o.dev[e.name] = { id: x ? x[0] : NaN }; } }
+      return o;
+    },
+    async ac(net, a, want) {
+      const j = await api('ac', net, a, want.map(key)), f = j.data.frequency.re, v = {}; for (const n of want) v[n] = n === '0' ? { re: f.map(() => 0), im: f.map(() => 0) } : j.data[key(n)]; return { f, v };
+    },
+    async tran(net, a, want) {
+      if (a.init === 'ac') throw new Error('bu frekansta kararlı hale gelmesi çok uzun simülasyon ister');
+      const j = await api('tran', net, { stop: a.stop, step: a.step, from: a.from }, want.map(key)), x = j.data.time.map(Math.abs), t0 = x[0] >= a.from - a.step ? 0 : a.from - x[0], n = Math.round((a.stop - a.from) / a.step), t = [], v = {}; want.forEach(k => { v[k] = []; });
+      for (let i = 0, k = 1; i <= n; i++) { const s = a.from + i * a.step; t.push(s); while (k < x.length - 1 && x[k] + t0 < s) k++; const w = Math.min(1, Math.max(0, (s - t0 - x[k - 1]) / (x[k] - x[k - 1] || 1))); want.forEach(q => { const y = j.data[key(q)]; v[q].push(y[k - 1] + w * (y[k] - y[k - 1])); }); }
+      return { t, v };
+    },
+    /* A sweep is one LTspice run: every value gets its own copy of the circuit, sharing only ground. */
+    async many(nets, a, want) {
+      const nn = (n, k) => n === '0' ? '0' : 'k' + k + '_' + n, all = { temp: nets[0].temp, elements: nets.flatMap((n, k) => n.elements.map(e => Object.assign({}, e, { name: e.name + '_k' + k, nodes: e.nodes.map(x => nn(x, k)) }))) };
+      const o = await LT.op(all), h = a && await LT.ac(all, a, nets.flatMap((_, k) => want.map(w => nn(w, k)))), pick = (m, n, g) => Object.fromEntries(n.map(x => [x, m[g(x)]]));
+      return nets.map((n, k) => ({ o: { v: Object.assign({ 0: 0 }, pick(o.v, nodesOf(n), x => nn(x, k))), i: pick(o.i, n.elements.map(e => e.name), x => x + '_k' + k) }, h: h && { f: h.f, v: pick(h.v, want, x => nn(x, k)) } }));
+    }
+  };
+  const ENG = { js: JS, lt: LT };
+
+  /* ---------- board state ---------- */
+  const preset = () => C.byId[S.id], ref = () => C.netOf(preset()), save = () => { store.set('b.' + S.id, S.board); store.set('id', S.id); };
+  const push = () => { S.undo.push(clone(S.board)); if (S.undo.length > 80) S.undo.shift(); S.redo = []; };
+  const gen = () => S.board.parts.find(p => p.t === 'GEN'), byName = n => S.board.parts.findIndex(p => p.name === n), taken = (h, x) => S.board.parts.some((p, i) => i !== x && p.h.includes(h));
+  function edit(fn) { push(); fn(); save(); refresh(); }
+  function load(id, fresh) {
+    S.id = id; S.build = !!store.get('build.' + id); const kept = !fresh && store.get('b.' + id); S.board = kept && Array.isArray(kept.parts) && kept.parts.every(p => Array.isArray(p.h) && p.h.every(B.valid)) ? kept : B.make(id);
+    S.undo = []; S.redo = []; S.sel = -1; S.tool = null; S.pend = []; S.step = null; S.net = null; S.dmm = null; S.sweep = null; S.drag = S.prev = null; save(); if (location.hash.slice(1) !== id) try { location.hash ? location.hash = id : location.replace('#' + id); } catch { /* sandbox */ } refresh();
+  }
+
+  /* ---------- drawing helpers ---------- */
+  const BAND = ['#1b1b1b', '#7a4421', '#d3202a', '#f07d14', '#f7d417', '#1f9a4b', '#2058c8', '#7d3fb0', '#8b8f94', '#fdfdfd'], BNAME = ['siyah', 'kahverengi', 'kırmızı', 'turuncu', 'sarı', 'yeşil', 'mavi', 'mor', 'gri', 'beyaz'], GOLD = '#c9a13b';
+  function bands(r) { let e = Math.floor(Math.log10(r) + 1e-9) - 1, m = Math.round(r / Math.pow(10, e)); if (m >= 100) { m /= 10; e++; } return { d: [Math.floor(m / 10), m % 10], e }; }
+  function bandText(r) { const b = bands(r), m = e => e === -1 ? 'altın' : e === -2 ? 'gümüş' : BNAME[e] || '?'; return `${BNAME[b.d[0]]}-${BNAME[b.d[1]]}-${m(b.e)} + altın (%5) ya da ${BNAME[b.d[0]]}-${BNAME[b.d[1]]}-siyah-${m(b.e - 1)} + kahverengi (%1)`; }
+  const bandCols = r => { const b = bands(r); return [BAND[b.d[0]], BAND[b.d[1]], b.e === -1 ? GOLD : BAND[b.e] || '#c0c0c0', GOLD]; };
+  const capCode = c => { const p = c * 1e12; if (p < 100) return String(Math.round(p)); const e = Math.floor(Math.log10(p) + 1e-9) - 1; return String(Math.round(p / Math.pow(10, e))) + e; };
+  const WIRE = { red: '#d3202a', black: '#23262a', blue: '#2461d6', yellow: '#eebd0c', green: '#1f9a4b', orange: '#f07d14', white: '#f4f4f4' }, NET = { V_supply: '+V', V_negative: '−V', 0: 'GND' };
+  const nice = n => n === '0' ? 'GND' : n;
+
+  const HOLES = (() => { let d = ''; for (const r in B.ROWY) for (let c = 1; c <= B.COLS; c++) if (B.valid(r + c)) { const p = B.pos(r + c); d += `M${p.x - 3} ${p.y - 3}h6v6h-6z`; } return d; })();
+  const W = 30 + 64 * B.P, H = 540, VIS = 40 * B.P + 30;
+  function baseSvg() {
+    let s = `<rect x="14" y="56" width="${W - 22}" height="428" rx="8" fill="var(--board)" stroke="#0004"/><rect x="14" y="262" width="${W - 22}" height="16" fill="#0000001f"/>`;
+    for (const [y, c] of [[68, '#d3202a'], [112, '#2461d6'], [428, '#d3202a'], [472, '#2461d6']]) s += `<path d="M60 ${y}H${W - 50}" stroke="${c}" stroke-width="2"/>`;
+    s += `<path d="${HOLES}" fill="var(--hole)"/>`;
+    for (let c = 1; c <= B.COLS; c++) if (c === 1 || c % 5 === 0) { const x = B.pos('a' + c).x; for (const y of [143, 404]) s += `<text x="${x}" y="${y}" font-size="12" text-anchor="middle" fill="#5c6166">${c}</text>`; }
+    for (const r of 'abcdefghij') s += `<text x="30" y="${B.ROWY[r] + 4}" font-size="12" text-anchor="middle" fill="#5c6166">${r}</text>`;
+    for (const [r, t] of [['T+', '+'], ['T-', '−'], ['B+', '+'], ['B-', '−']]) s += `<text x="38" y="${B.ROWY[r] + 5}" font-size="16" font-weight="700" text-anchor="middle" fill="${t === '+' ? '#d3202a' : '#2461d6'}">${t}</text>`;
+    return s;
+  }
+  const halo = 'paint-order="stroke" stroke="var(--board)" stroke-width="5" stroke-linejoin="round"';
+  const lead = (a, b) => `<path d="M${a.x} ${a.y}L${b.x} ${b.y}" stroke="#8d949b" stroke-width="3" stroke-linecap="round"/>`;
+  function partSvg(p, i, at) {
+    const Q = at || p.h.map(B.pos), a = Q[0], b = Q[1] || a, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, ang = Math.atan2(dy, dx) * 180 / Math.PI, sel = i === S.sel, vert = Math.abs(dy) > Math.abs(dx);
+    let g = '', hit = `M${a.x} ${a.y}L${b.x} ${b.y}`, lab = '';
+    const name = (t, off) => { if (!vert) return `<text x="${mx}" y="${my - off}" font-size="13" font-weight="600" text-anchor="middle" fill="#15171a" ${halo}>${esc(t)}</text>`; const [n, ...v] = t.split(' '), l = p.side < 0, x = mx + (l ? -off : off); return `<text text-anchor="${l ? 'end' : 'start'}" font-size="13" font-weight="600" fill="#15171a" ${halo}><tspan x="${x}" y="${my - 3}">${esc(n)}</tspan><tspan x="${x}" y="${my + 12}">${esc(v.join(' '))}</tspan></text>`; };
+    const glow = d => sel ? `<path d="${d}" stroke="#ff4f00" stroke-width="19" stroke-linecap="round" opacity=".38" fill="none"/>` : '';
+    if (p.t === 'W') { const c = WIRE[p.color] || p.color, bow = L > 90 && !vert ? -Math.min(14, L / 14) : 0, d = `M${a.x} ${a.y}Q${mx} ${my + bow} ${b.x} ${b.y}`; g = glow(d) + `<path d="${d}" stroke="#0005" stroke-width="7.5" fill="none" stroke-linecap="round"/><path d="${d}" stroke="${c}" stroke-width="5.5" fill="none" stroke-linecap="round"/>`; hit = d; }
+    if (p.t === 'R') { const w = Math.min(44, L - 10), cs = bandCols(p.value), x = [-.32, -.14, .04, .32]; g = glow(hit) + lead(a, b) + `<g transform="translate(${mx} ${my}) rotate(${ang > 90 || ang <= -90 ? ang + 180 : ang})"><rect x="${-w / 2}" y="-7.5" width="${w}" height="15" rx="6" fill="#d9c08f" stroke="#8a7343"/>${cs.map((c, k) => `<rect x="${x[k] * w - 2.2}" y="-7" width="4.4" height="14" fill="${c}"/>`).join('')}</g>`; lab = name(`${p.name} ${fmt(p.value).trim()}`, vert ? 12 : 11); }
+    if (p.t === 'C') {
+      if (p.pol) { const r = 15, ux = dx / L, uy = dy / L; g = glow(hit) + lead(a, b) + `<circle cx="${mx}" cy="${my}" r="${r}" fill="#26304d" stroke="#0e1425"/><g transform="translate(${mx} ${my}) rotate(${ang})"><path d="M8 -12.7A15 15 0 0 1 8 12.7Z" fill="#c9d1de"/><path d="M9.5 0h4" stroke="#26304d" stroke-width="2"/></g><text x="${a.x + ux * 10 - uy * 11}" y="${a.y + uy * 10 + (vert ? 4 : -7)}" font-size="16" font-weight="700" text-anchor="middle" fill="#b3142a" ${halo}>+</text>`; lab = name(`${p.name} ${fmt(p.value)}F`, 19); }
+      else { const big = p.value >= 9e-8; g = glow(hit) + lead(a, b) + `<g transform="translate(${mx} ${my}) rotate(${vert ? ang : 0})">${big ? '<rect x="-19" y="-10" width="38" height="20" rx="3" fill="#b8323a" stroke="#6f1a20"/>' : '<ellipse rx="15" ry="9" fill="#d98b2b" stroke="#8a5313"/>'}</g><text x="${mx}" y="${my + 4}" font-size="11" text-anchor="middle" fill="#fff" font-weight="600">${capCode(p.value)}</text>`; lab = name(`${p.name} ${fmt(p.value)}F`, vert ? 20 : 14); }
+    }
+    if (p.t === 'AMM') { g = glow(hit) + lead(a, b) + `<circle cx="${mx}" cy="${my}" r="14" fill="#fff" stroke="#15171a" stroke-width="2"/><text x="${mx}" y="${my + 6}" font-size="16" font-weight="700" text-anchor="middle" fill="#15171a">A</text>`; lab = name(p.name, 18); }
+    if (p.t === 'Q' || p.t === 'M') {
+      const q = Q, m = q[1], up = q[0].x > q[2].x, s = up ? -1 : 1, body = `M-27 ${9 * s}H27V${-2 * s}A27 21 0 0 ${up ? 1 : 0} -27 ${-2 * s}Z`; hit = `M${q[0].x} ${q[0].y}L${m.x} ${m.y}L${q[2].x} ${q[2].y}`;
+      g = glow(hit) + q.map(z => lead(z, { x: m.x + Math.max(-22, Math.min(22, z.x - m.x)), y: m.y })).join('') + `<g transform="translate(${m.x} ${m.y})"><path d="${body}" fill="#1f2124" stroke="#000"/><path d="M-27 ${9 * s}H27" stroke="#777d84" stroke-width="2.5"/><text y="${up ? 14 : -6}" font-size="11" font-weight="600" text-anchor="middle" fill="#f1f1f1">${SHOW[p.model] || p.model}</text>${[...B.PINS[p.model]].map((k, n) => `<text x="${(n - 1) * 18 * s}" y="${up ? 2 : 6}" font-size="12" font-weight="700" text-anchor="middle" fill="#ffd21f">${k}</text>`).join('')}</g>`;
+      lab = `<text x="${m.x - 32}" y="${m.y - 13 * s + 4}" font-size="13" font-weight="700" text-anchor="end" fill="#15171a" ${halo}>${esc(p.name)}</text>`;
+    }
+    if (p.clip) { const c = p.clip, d = `M${a.x} ${a.y}C${a.x} ${a.y + (c.y - a.y) * .5} ${c.x} ${a.y + (c.y - a.y) * .55} ${c.x} ${c.y}`; hit = d; g = glow(d) + `<path d="${d}" stroke="#0006" stroke-width="5.5" fill="none"/><path d="${d}" stroke="${c.col}" stroke-width="3.6" fill="none"/><circle cx="${a.x}" cy="${a.y}" r="5.5" fill="${c.col}" stroke="#0008"/><rect x="${c.x - c.w / 2}" y="${c.y - 13}" width="${c.w}" height="26" rx="5" fill="${c.col}" stroke="${sel ? '#ff4f00' : '#0008'}" stroke-width="${sel ? 3 : 1}"/><text x="${c.x}" y="${c.y + 5}" font-size="13" font-weight="700" text-anchor="middle" fill="${c.ink}">${esc(c.txt)}</text>`; }
+    const ends = at ? '' : Q.map((q, k) => { return `<circle data-end="${k}" cx="${q.x}" cy="${q.y}" r="${sel ? 9 : 8}" fill="${sel ? '#ff4f00' : 'transparent'}" fill-opacity="${sel ? .85 : 0}" pointer-events="all"/>`; }).join('');
+    return `<g data-p="${i}"${sel ? ' class="sel"' : ''} opacity="${S.step !== null && S.order && S.order.indexOf(p.name) >= S.step ? .1 : 1}">${g}<path d="${hit}" stroke="transparent" stroke-width="24" fill="none" pointer-events="stroke"/>${lab}${ends}</g>`;
+  }
+  function clipOf(p, q) {
+    const top = q.y < 270, txt = p.t === 'PSU' ? `${p.name} ${p.value > 0 ? '+' : p.value < 0 ? '−' : ''}${Math.abs(p.value)} V` : p.t === 'GEN' ? 'Jeneratör' : p.t === 'GND' ? 'GND (COM)' : p.name, col = p.t === 'PSU' ? (p.value < 0 ? '#2461d6' : '#d3202a') : p.t === 'GND' ? '#23262a' : p.t === 'GEN' ? '#f07d14' : p.name === 'CH1' ? '#ffd21f' : '#3fd2ff';
+    const c = { x: q.x + (p.t === 'CH' && q.y > 170 && q.y < 270 && q.x > 300 ? 84 : 0), y: top ? 24 : 516, w: txt.length * 7.6 + 16, txt, col, ink: p.t === 'CH' || p.t === 'GEN' ? '#15171a' : '#fff' };
+    Object.defineProperty(p, 'clip', { value: c, configurable: true, enumerable: false }); return c;
+  }
+  const isClip = p => ['PSU', 'GND', 'GEN', 'CH'].includes(p.t);
+  function clips() {
+    const T = { top: [], bot: [] }; for (const p of S.board.parts) { delete p.clip; if (isClip(p)) { const c = clipOf(p, B.pos(p.h[0])); T[c.y < 270 ? 'top' : 'bot'].push(c); } }
+    for (const k in T) { let x = 8; for (const c of T[k].sort((a, b) => a.x - b.x)) { c.x = Math.max(c.x, x + c.w / 2); x = c.x + c.w / 2 + 7; } }
+  }
+  function sides() {
+    const box = S.board.parts.filter(p => p.t !== 'W' && p.h.length > 1).map(p => { const q = p.h.map(B.pos), x = q.reduce((a, z) => a + z.x, 0) / q.length, y = q.reduce((a, z) => a + z.y, 0) / q.length, r = p.t === 'C' && p.pol ? 16 : p.h.length > 2 ? 28 : 9, v = Math.abs(q[1].y - q[0].y) > Math.abs(q[1].x - q[0].x); return { p, x, y, v, a: v ? x - r : x - 24, b: v ? x + r : x + 24, t: v ? y - 24 : y - 16, u: v ? y + 24 : y + 16 }; }), put = [], at = (c, s) => { const w = 42, o = c.p.t === 'C' && c.p.pol ? 19 : 12; return s > 0 ? [c.x + o, c.x + o + w] : [c.x - o - w, c.x - o]; };
+    const cost = (c, s) => { const [a, b] = at(c, s); return [...box, ...put].reduce((k, z) => z.p === c.p || z.u < c.y - 14 || z.t > c.y + 14 ? k : k + Math.max(0, Math.min(b, z.b) - Math.max(a, z.a)), 0); }, todo = box.filter(c => c.v); for (const c of todo) c.k = cost(c, 1) + cost(c, -1);
+    for (const c of todo.sort((m, n) => n.k - m.k || m.x - n.x)) { const s = cost(c, 1) <= cost(c, -1) ? 1 : -1, [a, b] = at(c, s); Object.defineProperty(c.p, 'side', { value: s, configurable: true, enumerable: false }); put.push({ a, b, t: c.y - 14, u: c.y + 14 }); }
+  }
+  /* Four layers: base (once), net highlight, parts, overlay. A drag redraws only the last two. */
+  function drawBoard() {
+    clips(); sides(); const el = $('#board'), box = $('#boardin');
+    if (!el.firstChild) { el.setAttribute('viewBox', `0 0 ${W} ${H}`); el.innerHTML = `<g>${baseSvg()}</g><g id="b1" fill="#ff4f00" opacity=".3"></g><g id="b2"></g><g id="b3" pointer-events="none"></g>`; }
+    box.style.width = (100 * W / VIS * S.zoom) + '%'; box.style.minWidth = 860 * S.zoom + 'px'; el.classList.toggle('placing', !!S.tool);
+    drawNet(); drawParts(); drawOver(); drawCtx();
+  }
+  function drawNet() {
+    let hl = ''; if (S.net && S.r) { for (let c = 1; c <= B.COLS; c++) for (const r of ['j', 'a']) { const h = r + c; if (S.r.netAt(h) === S.net) hl += `<rect x="${B.pos(h).x - 9}" y="${r === 'j' ? 151 : 291}" width="18" height="98" rx="8"/>`; } for (const r of B.RAILS) if (S.r.netAt(r + '3') === S.net) hl += `<rect x="76" y="${B.ROWY[r] - 9}" width="${W - 130}" height="18" rx="8"/>`; }
+    $('#b1').innerHTML = hl;
+  }
+  function drawParts() {
+    const P = S.board.parts, d = S.drag && S.drag.live && !S.drag.add ? S.drag : null, ord = P.map((p, i) => [i === S.sel ? 3 : p.t === 'W' ? 0 : p.clip ? 2 : 1, i]).sort((a, b) => a[0] - b[0]);
+    $('#b2').innerHTML = ord.map(o => d && d.i === o[1] ? '' : partSvg(P[o[1]], o[1])).join('') + (d ? `<g opacity="${d.out ? .3 : 1}">${partSvg(P[d.i], d.i, d.q)}</g>` : '');
+  }
+  const ring = (h, ok) => { const q = B.pos(h); return `<circle cx="${q.x}" cy="${q.y}" r="9" fill="${ok ? '#19b37d' : '#e0263a'}" fill-opacity=".45" stroke="${ok ? '#0b8f60' : '#e0263a'}" stroke-width="2.5"/>`; };
+  function drawOver() {
+    let s = ''; const v = S.drag && S.drag.live ? S.drag : S.prev;
+    for (const h of S.pend) s += ring(h, true);
+    if (S.dmm) S.dmm.forEach((h, k) => { const q = B.pos(h); s += `<circle cx="${q.x}" cy="${q.y}" r="8" fill="${k ? '#23262a' : '#d3202a'}" stroke="#fff" stroke-width="2"/>`; });
+    if (v) { if (v.p && v.q) { if (isClip(v.p)) clipOf(v.p, v.q[0]); s += `<g opacity=".72">${partSvg(v.p, -2, v.q)}</g>`; } for (const h of v.near || []) if (h) s += ring(h, !!v.tgt); }
+    $('#b3').innerHTML = s;
+  }
+  /* Floating actions next to the selected part. */
+  function drawCtx() {
+    const p = S.board.parts[S.sel], el = $('#ctx'); if (!p || S.tool || (S.drag && S.drag.live)) { el.hidden = true; return; }
+    const v = p.t === 'R' ? fmt(p.value).trim() + (p.value < 1000 ? ' Ω' : 'Ω') : p.t === 'C' ? fmt(p.value) + 'F' : p.t === 'PSU' ? p.value + ' V' : p.t === 'GEN' ? fmt(p.freq) + 'Hz' : p.t === 'Q' ? SHOW[p.model] || p.model : p.t === 'W' ? 'Renk' : '';
+    el.innerHTML = `${v ? `<button type="button" data-act="focus" title="Değiştir">${esc(v)}</button>` : ''}${p.h.length > 1 && p.t !== 'W' ? '<button type="button" data-act="flip">Çevir</button>' : ''}${['R', 'C', 'Q', 'M'].includes(p.t) ? '<button type="button" data-act="dup">Kopyala</button>' : ''}<button type="button" data-act="del" class="del">Sil</button>`;
+    el.hidden = false; const box = $('#boardin'), wr = $('#boardwrap'), k = box.clientWidth / W, q = p.h.map(B.pos), xs = q.map(z => z.x), ys = q.map(z => z.y), w = el.offsetWidth, hh = el.offsetHeight; let top = Math.min(...ys) * k - hh - 16; if (top < 4) top = Math.max(...ys) * k + 18;
+    el.style.top = Math.max(4, Math.min(top, H * k - hh - 4)) + 'px'; el.style.left = Math.max(wr.scrollLeft + 6, Math.min((Math.min(...xs) + Math.max(...xs)) / 2 * k - w / 2, wr.scrollLeft + wr.clientWidth - w - 6)) + 'px';
+  }
+  let toastT = 0; function toast(t, undo) { const el = $('#toast'); el.innerHTML = `<span>${esc(t)}</span>${undo ? '<button type="button" data-act="undo">Geri al</button>' : ''}`; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 6000); }
+
+  /* ---------- toolbar, inspector ---------- */
+  const half = t => `<path d="M6 18V13a11 11 0 0 1 22 0v5z" fill="#1f2124" stroke="#8d949b"/><path d="M11 18v6M17 18v6M23 18v6" stroke="#8d949b" stroke-width="2"/><text x="17" y="16" font-size="8" font-weight="700" text-anchor="middle" fill="#ffd21f">${t}</text>`, flag = (c, t, i) => `<rect x="3" y="4" width="28" height="13" rx="3" fill="${c}"/><path d="M17 17v7" stroke="${c}" stroke-width="2.5"/><text x="17" y="14" font-size="10" font-weight="700" text-anchor="middle" fill="${i}">${t}</text>`;
+  const TOOLS = [['', 'Seç', '<path d="M11 3l13 11-6 .8 3.4 7-3 1.5-3.400-7L11 20z" fill="var(--ico)"/>'], ['W', 'Kablo', '<path d="M4 20C8 2 24 2 30 20" fill="none" stroke="#1f9a4b" stroke-width="4" stroke-linecap="round"/>'], ['R', 'Direnç', '<path d="M1 13h32" stroke="#8d949b" stroke-width="2.500"/><rect x="6" y="7" width="22" height="12" rx="5" fill="#d9c08f" stroke="#8a7343"/><path d="M11 7.500v11" stroke="#7a4421" stroke-width="2.500"/><path d="M15.500 7.500v11" stroke="#15171a" stroke-width="2.500"/><path d="M20 7.500v11" stroke="#f07d14" stroke-width="2.500"/>'], ['C', 'Kondansatör', '<path d="M1 13h32" stroke="#8d949b" stroke-width="2.500"/><circle cx="17" cy="13" r="10" fill="#26304d" stroke="#8d949b"/><path d="M22.500 4.700a10 10 0 0 1 0 16.600z" fill="#c9d1de"/>'], ['Q', 'BJT', half('CBE')], ['M', 'BS107', half('DGS')], ['PSU', 'Besleme', flag('#d3202a', '+V', '#fff')], ['GND', 'GND', flag('#23262a', 'GND', '#fff')], ['GEN', 'Jeneratör', flag('#f07d14', '∿', '#15171a')], ['CH', 'Prob', flag('#3fd2ff', 'CH', '#15171a')], ['DMM', 'Volt ölç', '<rect x="8" y="2" width="18" height="22" rx="3" fill="#ffd21f" stroke="#8a7343"/><rect x="11" y="5" width="12" height="7" fill="#23332b"/><circle cx="17" cy="17.500" r="3.500" fill="#23262a"/>']];
+  function drawTools() {
+    const t = S.tool ? S.tool.t : '', el = $('#tools');
+    if (!el.firstChild) { el.innerHTML = TOOLS.map(([k, n, s]) => `<button type="button" data-tool="${k}"><svg viewBox="0 0 34 26" aria-hidden="true">${s}</svg>${n}</button>`).join(''); $('#modes').innerHTML = '<span role="group" aria-label="Çalışma biçimi"><button type="button" data-act="reset" id="m-ready">Hazır devre</button><button type="button" data-act="empty" id="m-build">Kendim kurayım</button></span><button type="button" data-act="exam">Rastgele deney</button>'; $('#hist').innerHTML = '<button type="button" data-act="undo" id="a-undo">Geri al</button><button type="button" data-act="redo" id="a-redo">Yinele</button><button type="button" data-act="zoomout" aria-label="Uzaklaştır">−</button><button type="button" data-act="zoomin" aria-label="Yakınlaştır">+</button>'; }
+    el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t)); $('#a-undo').disabled = !S.undo.length; $('#a-redo').disabled = !S.redo.length; $('#m-ready').setAttribute('aria-pressed', !S.build); $('#m-build').setAttribute('aria-pressed', !!S.build);
+  }
+  const fresh = t => { let n = 1; while (S.board.parts.some(p => p.name === t + n)) n++; return t + n; };
+  function template(t) {
+    if (t === 'W') return { t, name: fresh('W'), color: ['yellow', 'green', 'blue', 'orange', 'white'][S.board.parts.filter(p => p.t === 'W').length % 5] };
+    if (t === 'R') return { t, name: fresh('Rx'), value: 1000 }; if (t === 'C') return { t, name: fresh('Cx'), value: 1e-6, pol: true };
+    if (t === 'Q') return { t, name: fresh('Qx'), model: S.id.startsWith('e6') ? '2N2222' : 'BC547B' }; if (t === 'M') return { t, name: fresh('Mx'), model: 'BS107' };
+    if (t === 'PSU') return { t, name: fresh('VX'), value: 5 }; if (t === 'GEN') return { t, name: 'VIN', amp: preset().gen ? preset().gen.amp : .05, freq: preset().gen ? preset().gen.freq : 1000 };
+    if (t === 'CH') return { t, name: S.board.parts.some(p => p.name === 'CH1') ? 'CH2' : 'CH1' }; return { t, name: t };
+  }
+  const missing = () => { const m = B.make(S.id).parts.filter(p => p.t !== 'W'); return m.filter(p => byName(p.name) < 0); };
+  const coarse = () => matchMedia('(pointer:coarse)').matches;
+  function drawHint(h) {
+    let s = '';
+    if (S.tool) { const n = S.tool.t; s = n === 'DMM' ? (S.dmm && S.dmm.length === 1 ? 'Şimdi siyah probun deliğine dokun.' : 'Kırmızı probun deliğine dokun.') : ['R', 'C', 'W', 'AMM'].includes(n) ? (S.pend.length ? 'Şimdi <b>ikinci deliğe</b> dokun.' : n === 'W' ? 'İlk delikten ikinciye <b>sürükle</b> ya da iki deliğe sırayla dokun.' : `<b>${esc(S.tool.name || '')}</b>: deliğe dokun ya da ikinci deliğe kadar <b>sürükle</b>${S.tool.pol ? '. İlk uç + olur' : ''}.`) : n === 'Q' || n === 'M' ? `<b>${esc(S.tool.name)}</b>: orta bacağın deliğine dokun. Düz yüzü sana bakar, sıra ${[...B.PINS[S.tool.model]].join('-')}.` : `<b>${esc(S.tool.name)}</b> ucunun deliğine dokun.`; }
+    else if (h && S.r) { const n = S.r.netAt(h); s = `<b>${h}</b> ${n ? `· ${esc(nice(n))}${S.op && S.op.v[n] !== undefined ? ` · <b>${volt(S.op.v[n])}</b> (GND'ye göre)` : ''}` : '· boş'}`; }
+    else if (S.build && !S.board.parts.length) s = 'Yukarıdaki parçalardan birini tahtaya <b>sürükle</b> ya da ona, sonra deliğe dokun. Önce GND ve beslemeyi tak.'; else s = coarse() ? 'Parçaya dokun, sonra sürükle. Turuncu ucundan tutarsan yalnız o ucu taşınır. Boş deliğe dokununca gerilimi görünür.' : 'Parçayı sürükle, ucundan tutarsan yalnız o ucu taşınır. Tahtanın dışına bırakırsan silinir.';
+    if (S.dmm && S.dmm.length === 2 && S.r && S.op) { const [a, b] = S.dmm.map(x => S.r.netAt(x)), va = S.op.v[a], vb = S.op.v[b]; s = `Multimetre: ${S.dmm[0]} (${esc(nice(a || 'boş'))}) − ${S.dmm[1]} (${esc(nice(b || 'boş'))}) = <b>${va === undefined || vb === undefined ? 'bağlantı yok' : volt(va - vb)}</b>`; }
+    $('#hint').innerHTML = s;
+  }
+  const volt = v => Math.abs(v) < 1e-7 ? '0 V' : Math.abs(v) < .1 ? (v * 1e3).toFixed(3).replace('-', '−') + ' mV' : v.toFixed(3).replace('-', '−') + ' V', amp = i => !isFinite(i) ? '-' : Math.abs(i) < 1e-12 ? '0 A' : fmt(i, 4) + 'A';
+  function drawInspector() { if (document.activeElement && document.activeElement.closest('#inspector') && S.sel === S.insp && /INPUT|SELECT/.test(document.activeElement.tagName) && document.activeElement.value !== document.activeElement.defaultValue && document.activeElement.type === 'text') return; S.insp = S.sel;
+    const p = S.board.parts[S.sel], el = $('#inspector'); if (!p) { el.innerHTML = ''; return; }
+    const f = (id, l, v) => `<label>${l} <input type="text" id="${id}" value="${esc(v)}" autocomplete="off"></label>`; let s = `<b>${esc(p.name)}</b>`;
+    if (['R', 'C', 'Q', 'M', 'PSU'].includes(p.t)) s += f('i-name', 'Ad', p.name);
+    if (p.t === 'R' || p.t === 'C') s += f('i-value', 'Değer', fmt(p.value).replace(/\s/g, '').replace('µ', 'u')) + (p.t === 'C' ? `<label><input type="checkbox" id="i-pol" ${p.pol ? 'checked' : ''}> Elektrolitik</label>` : '');
+    if (p.t === 'PSU') s += f('i-value', 'Gerilim (V)', p.value); if (p.t === 'GEN') s += f('i-vpp', 'Genlik (Vpp)', +(2 * p.amp).toPrecision(6)) + f('i-freq', 'Frekans (Hz)', p.freq);
+    if (p.t === 'Q') s += `<label>Tip <select id="i-model">${Object.entries(MODELS).map(([k, v]) => `<option value="${k}" ${k === p.model ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`;
+    if (p.t === 'W') s += `<label>Renk <select id="i-color">${Object.keys(WIRE).map(k => `<option value="${k}" ${k === p.color ? 'selected' : ''}>${({ red: 'Kırmızı', black: 'Siyah', blue: 'Mavi', yellow: 'Sarı', green: 'Yeşil', orange: 'Turuncu', white: 'Beyaz' })[k]}</option>`).join('')}</select></label>`;
+    s += `<span class="note">${p.h.join(' → ')}</span>`; if (p.t === 'R' || p.t === 'C') s += `<span class="vals">${[...new Set(B.make(S.id).parts.filter(x => x.t === p.t).map(x => x.value))].sort((a, b) => a - b).map(v => `<button type="button" data-val="${v}" aria-pressed="${v === p.value}">${fmt(v).trim()}${p.t === 'C' ? 'F' : v < 1000 ? ' Ω' : ''}</button>`).join('')}</span>`;
+    const o = S.op; let t = '';
+    if (p.t === 'R') t = `Renkler: ${bandText(p.value)}.`; if (p.t === 'C') t = p.pol ? 'Şeritli taraf eksi uçtur.' : `Üstünde yazan kod: ${capCode(p.value)}.`;
+    if (o && S.r) { const v = p.h.map(h => o.v[S.r.netAt(h)]); if (p.t === 'R' && v.every(x => x !== undefined)) { const u = v[0] - v[1], i = u / p.value; t += ` Üzerinde ${volt(Math.abs(u))}, ${amp(Math.abs(i))}, ${fmt(u * i)}W.`; } if (p.t === 'C' && v.every(x => x !== undefined)) t += ` DC gerilimi ${volt(v[0] - v[1])}.`; if ((p.t === 'Q' || p.t === 'M') && o.dev[p.name]) t = devText(p, o); }
+    el.innerHTML = s + (t ? `<p>${t}</p>` : '');
+  }
+  function pins(p, o) { const r = {}; [...B.PINS[p.model]].forEach((k, i) => { r[k] = o.v[S.r.netAt(p.h[i])]; }); return r; }
+  function devInfo(p, o) {
+    const v = pins(p, o), d = o.dev[p.name] || {};
+    if (p.t === 'M') { const vgs = v.G - v.S, vds = v.D - v.S; return { i: d.id, a: vgs, b: vds, mode: vgs < 1.552 ? 'kapalı' : vds > vgs - 1.55 ? 'doyum (yükselteç)' : 'triyot' }; }
+    const s = p.model === 'BC556B' ? -1 : 1, be = s * (v.B - v.E), ce = s * (v.C - v.E); return { i: d.ic, a: v.B - v.E, b: v.C - v.E, mode: be < .45 ? 'kesim' : ce < .3 ? 'doyum' : 'aktif' };
+  }
+  const devText = (p, o) => { const d = devInfo(p, o); return p.t === 'M' ? `ID = ${amp(d.i)}, VGS = ${volt(d.a)}, VDS = ${volt(d.b)}, bölge: ${d.mode}.` : `IC = ${amp(d.i)}, VBE = ${volt(d.a)}, VCE = ${volt(d.b)}, bölge: ${d.mode}.`; };
+
+  /* ---------- verdict ---------- */
+  /* The line above the board keeps one height, so the board never moves under the pointer; details go below it. */
+  function drawVerdict() {
+    const miss = missing(), iss = S.issues || [], err = S.r ? S.r.err.slice() : [], all = B.make(S.id).parts.filter(p => p.t !== 'W').length, empty = !S.board.parts.length; if (S.fail) err.push(S.fail); const warn = S.warn || [];
+    const show = S.build ? iss.filter(i => i.k !== 'eksik') : iss, same = !iss.length && !(S.r && S.r.err.length); let s = '', d = null;
+    if (same) { const R = REF[S.id]; if (S.op && R) { d = 0; for (const n in R.v) d = Math.max(d, Math.abs((S.op.v[n] ?? NaN) - R.v[n])); } s = `<b class="ok">${S.build ? 'Tamam, devreyi doğru kurdun.' : 'Föy devresiyle aynı.'}</b>${d === null || S.id === 'e5onset' ? '' : `<span class="note">Kayıtlı LTspice DC sonucuyla en büyük fark ${d < 5e-7 ? '1 µV\'un altında' : volt(d)}.</span>`}`; }
+    else if (S.build) s = `<b>${miss.length ? `${all - miss.length} / ${all} parça takıldı.` : 'Parçalar tamam, bağlantılarda sorun var.'}</b>${empty ? '' : `<button type="button" data-act="check">${S.showIss ? 'Hataları gizle' : 'Hataları göster'}</button>`}`;
+    else s = `<b class="bad">${iss.length ? `Föyden farklı: ${iss.length} nokta.` : 'Devre hesaplanamadı.'}</b><span class="note">Ayrıntı tahtanın altında.</span>`;
+    $('#verdict').innerHTML = s;
+    const c = $('#chips'), key = S.build ? miss.map(p => p.name).join() + S.id : ''; c.hidden = !S.build; if (c.dataset.k !== key) { c.dataset.k = key; c.innerHTML = miss.length ? miss.map(p => `<button type="button" data-take="${esc(p.name)}">${esc(p.name)} ${p.t === 'R' ? fmt(p.value).trim() : p.t === 'C' ? fmt(p.value) + 'F' : p.model ? SHOW[p.model] || p.model : ''}</button>`).join('') : '<span class="note">Bütün parçalar takıldı. Kalan bağlantıları kabloyla yap.</span>'; }
+    const list = !same && (!S.build || S.showIss) ? show : [];
+    $('#issues').innerHTML = [...(empty || (S.build && miss.length && !S.showIss) ? [] : err), ...(S.build && miss.length && !S.showIss ? [] : warn)].map(t => `<p class="warn">${esc(t)}</p>`).join('') + (list.length ? `<ul>${list.slice(0, 6).map(i => `<li><button type="button" data-pick="${esc(i.part)}">${esc(i.text)}</button></li>`).join('')}${list.length > 6 ? `<li class="note">ve ${list.length - 6} tane daha</li>` : ''}</ul>` : S.build && S.showIss && !same ? '<p class="note">Takılan parçalarda hata yok.</p>' : '');
+  }
+  function warnings() {
+    const w = [], o = S.op; if (!o || !S.r) return w; const v = h => o.v[S.r.netAt(h)];
+    for (const p of S.board.parts) {
+      if (p.t === 'C' && p.pol && v(p.h[0]) - v(p.h[1]) < -.1) w.push(`${p.name} ters kutuplu (${volt(v(p.h[0]) - v(p.h[1]))}).`);
+      if (p.t === 'R') { const u = v(p.h[0]) - v(p.h[1]); if (u * u / p.value > .25) w.push(`${p.name} ${fmt(u * u / p.value)}W harcıyor, 0.25 W sınırını aşıyor.`); }
+      if (p.t === 'Q' || p.t === 'M') { const d = devInfo(p, o), P = Math.abs(d.i * d.b); if (Math.abs(d.i) > (p.model.includes('2222') ? .6 : .1) || P > .35) w.push(`${p.name} aşırı yükte: ${amp(d.i)}, ${fmt(P)}W.`); }
+    } return w;
+  }
+
+  /* ---------- recompute ---------- */
+  let timer = 0;
+  function refresh() { S.r = B.toNet(S.board, ref(), preset().temp); S.issues = B.check(S.board, ref()); S.fail = ''; S.run++; if (S.ctl) S.ctl.abort(); drawTools(); drawBoard(); drawInspector(); drawHint(); drawHead(); clearTimeout(timer); timer = setTimeout(compute, 40); }
+  async function compute() {
+    const seq = ++S.seq; S.op = null; S.opEng = 'js';
+    if (!S.r.err.length && S.r.net.elements.length) try { const o = await JS.op(S.r.net); if (seq !== S.seq) return; S.op = S.opJs = o; } catch (e) { if (seq !== S.seq) return; S.fail = e.message; }
+    S.warn = warnings(); drawVerdict(); drawInspector(); drawHint(); drawPanel();
+  }
+  function drawHead() {
+    const e = preset().exp; $('#exps').innerHTML = Object.keys(Guide).map(k => `<button type="button" data-exp="${k}" aria-current="${+k === e}" title="${esc(Guide[k].title)}">${k}. ${esc(Guide[k].short)}</button>`).join('');
+    { const n = $('#exps'), b = n.querySelector('[aria-current=true]'); if (n.scrollWidth > n.clientWidth) n.scrollLeft = b.offsetLeft - n.offsetLeft - (n.clientWidth - b.offsetWidth) / 2; }
+    $('#variant').innerHTML = C.list.filter(p => p.exp === e).map(p => `<option value="${p.id}" ${p.id === S.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+    $('#eng-js').setAttribute('aria-pressed', S.eng === 'js'); const l = $('#eng-lt'); l.setAttribute('aria-pressed', S.eng === 'lt'); l.disabled = !S.bridge; l.title = S.bridge ? 'Bu bilgisayardaki LTspice ile hesapla' : 'LTspice-ile-baslat.bat ile açınca kullanılabilir';
+    $('#tabs').innerHTML = TABS.map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${n}</button>`).join('');
+  }
+
+  /* ---------- panels ---------- */
+  const panel = $('#panel'), big = a => `<div class="big">${a.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`;
+  const engName = e => e === 'lt' ? 'LTspice' : 'dahili motor', live = r => r === S.run;
+  let tick = 0;
+  function bar(st, msg) {
+    const b = $('#ltbar'), t0 = Date.now(); clearInterval(tick); b.hidden = !st; b.className = st || ''; if (!st) { b.textContent = ''; return; }
+    if (st === 'run') { b.innerHTML = 'LTspice hesaplıyor. Görünen sonuç dahili motorun.<span aria-hidden="true"></span>'; tick = setInterval(() => { b.lastChild.textContent = ' ' + Math.round((Date.now() - t0) / 1000) + ' s'; }, 1000); }
+    else b.textContent = st === 'ok' ? 'LTspice sonucu görünüyor.' : `LTspice sonuç vermedi: ${msg}. Görünen sonuç dahili motorun.`;
+  }
+  /* The built-in engine draws first; LTspice then replaces it, or the page says why it could not. */
+  async function drawPanel() {
+    const run = ++S.run, k = S.tab, dc = k === 'sema' || k === 'dc', f = { sema: pSema, dc: pDc, skop: pSkop, bode: pBode, tara: pTara, kur: pKur, soru: pSoru }[k];
+    if (S.ctl) S.ctl.abort(); S.ctl = new AbortController(); bar();
+    const a = await f(run, 'js'); if (S.eng !== 'lt' || !a || !live(run)) return;
+    if (dc && S.opEng === 'lt') return bar('ok'); bar('run');
+    try {
+      if (dc) { const o = await LT.op(S.r.net); if (!live(run)) return; S.op = o; S.opEng = 'lt'; S.warn = warnings(); drawVerdict(); drawInspector(); drawHint(); f(run, 'lt'); }
+      else { const b = await f(run, 'lt'); if (!b || !live(run)) return; if (b.length) panel.insertAdjacentHTML('beforeend', `<h3>İki motor yan yana</h3><div class="scroll"><table><thead><tr><th></th><th class="n">LTspice</th><th class="n">Dahili motor</th></tr></thead><tbody>${b.map((m, i) => `<tr><td>${m[0]}</td><td class="n">${m[1]}</td><td class="n">${a[i] ? a[i][1] : '-'}</td></tr>`).join('')}</tbody></table></div>`); }
+      bar('ok');
+    } catch (e) { if (live(run)) bar('bad', e.message); }
+  }
+  const busy = t => { panel.innerHTML = `<h2>${t}</h2><p class="note busy">Hesaplanıyor…</p>`; };
+
+  function pSema() {
+    const it = Sc.parse(S.id), g = Sc.connect(it), root = {}; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const U = 20;
+    for (const i of it) { const ps = i.t === 'w' ? i.pts : Object.values(i.pins); for (const [x, y] of ps) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } if (i.net) root[g.root(i.pins[1])] = i.net; if (i.t === 'G') root[g.root(i.pins[1])] = '0'; }
+    const cls = p => S.net && root[g.root(p)] === S.net ? 'c on' : 'c', at = n => S.board.parts[byName(n)]; let s = '';
+    const deg = {}; const add = p => { const k = p.join(); deg[k] = (deg[k] || 0) + 1; };
+    for (const i of it) { if (i.t === 'L') continue; if (i.t === 'w') { s += `<path class="${cls(i.pts[0])}" d="M${i.pts.map(p => p[0] * U + ' ' + p[1] * U).join('L')}"/>`; add(i.pts[0]); add(i.pts[i.pts.length - 1]); } else Object.values(i.pins).forEach(add); }
+    for (const p of g.pts) for (const [a, b] of g.segs) if (g.on(p, [a, b]) && p.join() !== a.join() && p.join() !== b.join()) deg[p.join()] = (deg[p.join()] || 0) + 2;
+    for (const k in deg) if (deg[k] > 2) { const [x, y] = k.split(',').map(Number); s += `<circle cx="${x * U}" cy="${y * U}" r="3.6" fill="var(--ink)"/>`; }
+    for (const i of it) {
+      if (i.t === 'G') { const x = i.x * U, y = i.y * U; s += `<path class="c" d="M${x} ${y}v7M${x - 10} ${y + 7}h20M${x - 6} ${y + 12}h12M${x - 2} ${y + 17}h4"/>`; }
+      if (i.t === 'F') { const x = i.x * U, y = i.y * U, neg = i.net === 'V_negative', src = S.board.parts.find(p => p.t === 'PSU' && (neg ? p.value < 0 : p.value > 0)); s += `<path class="c" d="M${x} ${y}v${neg ? 8 : -8}M${x - 9} ${y + (neg ? 8 : -8)}h18"/><text x="${x}" y="${y + (neg ? 24 : -14)}" font-size="14" font-weight="600" text-anchor="middle">${src ? (src.value > 0 ? '+' : '−') + Math.abs(src.value) + ' V' : nice(i.net)}</text>`; }
+      if (i.t === 'L') { const v = S.op && S.op.v[i.net]; const tx = i.x * U + (i.a === 'l' ? -5 : 4), an = i.a === 'l' ? 'end' : 'start', ty = i.y * U; s += `<text class="net" x="${tx}" y="${ty + (i.a === 'b' ? 17 : -8)}" text-anchor="${an}" font-size="13" data-net="${esc(i.net)}">${esc(i.net)}</text>${v !== undefined && v !== null && S.op ? `<text class="volt" x="${tx}" y="${ty + (i.a === 'b' ? 32 : 17)}" text-anchor="${an}" font-size="13">${volt(v)}</text>` : ''}`; }
+      if (!i.name) continue; const p = at(i.name), sel = p && S.board.parts[S.sel] === p, w = `<g data-part="${esc(i.name)}" class="${sel ? 'on' : ''} ${p || i.t === 'V' ? '' : 'off'}">`;
+      if ('RCVA'.includes(i.t)) {
+        const [a, b] = [i.pins[1], i.pins[2]], v = a[0] === b[0], L = Math.hypot(b[0] - a[0], b[1] - a[1]) * U, mx = (a[0] + b[0]) / 2 * U, my = (a[1] + b[1]) / 2 * U, ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI, h = L / 2; let d = '', t = i.name, val = '';
+        if (i.t === 'R') { d = `M${-h} 0H-18l3 -7l6 14l6 -14l6 14l6 -14l6 14l3 -7H${h}`; val = p ? fmt(p.value).trim() + 'Ω' : ''; }
+        if (i.t === 'C') { d = `M${-h} 0H-4M-4 -11V11M4 -11V11M4 0H${h}`; val = p ? fmt(p.value) + 'F' : ''; }
+        if (i.t === 'V') { d = `M${-h} 0H-15M15 0H${h}M-15 0a15 15 0 1 0 30 0a15 15 0 1 0 -30 0`; const q = p || {}; val = q.t === 'GEN' ? `${fmt(2 * q.amp)}Vpp, ${fmt(q.freq)}Hz` : q.value !== undefined ? q.value + ' V' : ''; }
+        if (i.t === 'A') { d = `M${-h} 0H-13M13 0H${h}M-13 0a13 13 0 1 0 26 0a13 13 0 1 0 -26 0`; }
+        const vl = val.split(', '); s += w + `<path d="M${a[0] * U} ${a[1] * U}L${b[0] * U} ${b[1] * U}" stroke="transparent" stroke-width="26"/><path class="c" transform="translate(${mx} ${my}) rotate(${ang})" d="${d}"/>${p && p.pol ? `<text x="${v ? mx - 12 : mx + (a[0] < b[0] ? -14 : 14)}" y="${v ? my + (a[1] < b[1] ? -7 : 16) : my - 6}" font-size="15" font-weight="700" text-anchor="middle">+</text>` : ''}${i.t === 'V' ? `<path class="c" d="M${mx - 7} ${my}q3.5 -8 7 0t7 0"/>` : ''}${i.t === 'A' ? `<text x="${mx}" y="${my + 5}" font-size="14" font-weight="700" text-anchor="middle">A</text>` : ''}` + (v ? `<text x="${mx + (i.t === 'V' ? 20 : 14)}" y="${my - 2}" font-size="14" font-weight="600">${esc(t)}</text><text x="${mx + (i.t === 'V' ? 20 : 14)}" y="${my + 14}" font-size="13">${esc(vl[0])}</text>${vl[1] ? `<text x="${mx + 20}" y="${my + 29}" font-size="13">${esc(vl[1])}</text>` : ''}` : `<text x="${mx}" y="${my - 15}" font-size="14" font-weight="600" text-anchor="middle">${esc(t)}</text><text x="${mx}" y="${my + 25}" font-size="13" text-anchor="middle">${esc(val)}</text>`) + '</g>';
+      } else {
+        const m = i.m ? -1 : 1, X = i.x * U, Y = i.y * U; let d;
+        if (i.t === 'M') d = 'M-40 0H-14M-14 -14V14M-8 -16V-8M-8 -4V4M-8 8V16M-8 -12H0V-40M-8 12H0V40M-8 0H0V12M-7 0l6 -4M-7 0l6 4';
+        else d = 'M-40 0H-12M-12 -16V16M-12 -7L0 -20V-40M-12 7L0 20V40' + (i.t === 'Q' ? 'M-1 19l-9 -2M-1 19l-1 -9' : 'M-12 -7l8 -3M-12 -7l2 -8');
+        s += w + `<rect x="${X - (m > 0 ? 40 : 0)}" y="${Y - 40}" width="40" height="80" fill="transparent"/><g transform="translate(${X} ${Y}) scale(${m} 1)"><path class="c" d="${d}"/></g><text x="${X + 8 * m}" y="${Y + 1}" font-size="14" font-weight="600" text-anchor="${m > 0 ? 'start' : 'end'}">${esc(i.name)}</text><text x="${X + 8 * m}" y="${Y + 16}" font-size="13" text-anchor="${m > 0 ? 'start' : 'end'}">${p ? SHOW[p.model] || p.model : ''}</text></g>`;
+      }
+    }
+    const vb = [x0 * U - 52, y0 * U - 40, (x1 - x0) * U + 130, (y1 - y0) * U + 76];
+    panel.innerHTML = `<h2>${esc(Guide[preset().exp].title)}, ${esc(preset().name)}</h2><div class="scroll"><svg id="sch" viewBox="${vb.join(' ')}" style="width:100%;min-width:${Math.round(vb[2] * .86)}px" role="img" aria-label="Devre şeması">${s}</svg></div><p class="note">Bir parçaya dokun, breadboard'da işaretlenir. Turuncu yazılar düğüm adları, altındaki değerler DC gerilimleri (${engName(S.opEng)}).</p>`; return S.op;
+  }
+
+  function pDc() {
+    const o = S.op; if (!o) { panel.innerHTML = '<h2>DC ölçümler</h2><p>Devre hesaplanamadı. Breadboard\'un üstündeki uyarıya bak.</p>'; return; }
+    const same = !S.issues.length, R = same && REF[S.id], ns = Object.keys(o.v).filter(n => n !== '0'), two = S.opEng === 'lt' && S.opJs; const q = S.board.parts.filter(p => p.t === 'Q' || p.t === 'M'), rs = S.board.parts.filter(p => p.t === 'R' || p.t === 'AMM' || p.t === 'PSU');
+    panel.innerHTML = `<h2>DC ölçümler</h2><div class="scroll"><table><thead><tr><th>Düğüm</th><th class="n">GND'ye göre</th>${two ? '<th class="n">Dahili motor</th>' : ''}${R ? '<th class="n">Kayıtlı LTspice</th>' : ''}</tr></thead><tbody>${ns.map(n => `<tr data-net="${esc(n)}"><td>${esc(n)}</td><td class="n">${volt(o.v[n])}</td>${two ? `<td class="n">${volt(two.v[n])}</td>` : ''}${R ? `<td class="n">${R.v[n] === undefined ? '-' : volt(R.v[n])}</td>` : ''}</tr>`).join('')}</tbody></table></div>` +
+      (q.length ? `<h3>Transistörler</h3><div class="scroll"><table><thead><tr><th>Parça</th><th class="n">${q[0].t === 'M' ? 'ID' : 'IC'}</th><th class="n">${q[0].t === 'M' ? 'VGS' : 'VBE'}</th><th class="n">${q[0].t === 'M' ? 'VDS' : 'VCE'}</th><th>Bölge</th></tr></thead><tbody>${q.map(p => { const d = devInfo(p, o); return `<tr data-part="${esc(p.name)}"><td>${esc(p.name)}</td><td class="n">${amp(d.i)}</td><td class="n">${volt(d.a)}</td><td class="n">${volt(d.b)}</td><td>${d.mode}</td></tr>`; }).join('')}</tbody></table></div>` : '') +
+      `<h3>Akımlar</h3><div class="scroll"><table><tbody>${rs.map(p => { let i = o.i[p.name]; if (p.t !== 'R' && i !== undefined) i = p.t === 'PSU' ? -i : i; return `<tr data-part="${esc(p.name)}"><td>${esc(p.name)}</td><td class="n">${i === undefined ? '-' : amp(p.t === 'R' ? Math.abs(i) : i)}</td></tr>`; }).join('')}</tbody></table></div><p class="note">Hesaplayan: ${engName(S.opEng)}. Beslemede artı işaret, kaynağın akım verdiğini gösterir.</p>`; return o;
+  }
+
+  function genRow() { const g = gen(); return g ? `<div class="row"><label>Genlik (Vpp) <input type="text" id="g-vpp" value="${+(2 * g.amp).toPrecision(6)}"></label><label>Frekans (Hz) <input type="text" id="g-freq" value="${g.freq}"></label></div>` : ''; }
+  const noGen = t => `<h2>${t}</h2><p>Bu devrede jeneratör yok, yalnızca DC ölçülür. Araç çubuğundan Jeneratör ve Prob ekleyebilir ya da AC girişli bir devre seçebilirsin.</p>`;
+  async function pSkop(seq, eng) {
+    const g = gen(); if (!g) { panel.innerHTML = noGen('Osiloskop'); return; } const pr = S.r.probes, w = [pr.CH1, pr.CH2].filter(n => n && n !== '0');
+    if (!S.op || !w.length) { panel.innerHTML = '<h2>Osiloskop</h2>' + genRow() + '<p>CH1 ve CH2 problarını devreye bağla.</p>'; return; }
+    if (eng === 'js') busy('Osiloskop'); const per = 1 / g.freq, step = per / 200, stop0 = preset().stop || .02; let a = { stop: Math.max(Math.ceil(stop0 / per - 1e-9) * per, 8 * per), step, init: 'op' }; if (a.stop / step > 60000) a = { stop: 16 * per, step, init: 'ac', freq: g.freq }; a.from = a.stop - 7 * per;
+    let r; try { r = await ENG[eng].tran(S.r.net, a, [...new Set(w)]); } catch (e) { if (eng === 'lt') throw e; if (live(seq)) panel.innerHTML = '<h2>Osiloskop</h2>' + genRow() + `<p class="warn">${esc(e.message)}</p>`; return; } if (!live(seq) || S.tab !== 'skop') return;
+    const ch = [pr.CH1, pr.CH2].map(n => n ? (n === '0' ? r.t.map(() => 0) : r.v[n]) : null), m = ch.map(y => y && { pp: E.pp(y), f: E.fund(r.t, y, g.freq) }), W2 = 600, H2 = 360, fs = Math.max(15, Math.round(13 * W2 / Math.max(300, panel.clientWidth - 28)));
+    const nicediv = v => { const e = Math.pow(10, Math.floor(Math.log10(v))); for (const k of [1, 2, 5, 10]) if (v <= k * e * 1.0001) return k * e; }; const tdiv = nicediv(2.2 * per / 10), sc = [];
+    let grid = ''; for (let k = 1; k < 10; k++) grid += `M${k * 60} 0V${H2}`; for (let k = 1; k < 8; k++) grid += `M0 ${k * 45}H${W2}`;
+    const tr = ch.map((y, k) => { if (!y) return ''; const mean = m[k].f.mean, z = S.coup === 'AC' ? mean : 0, mx = Math.max(...y.map(v => Math.abs(v - z)), 1e-6), d = sc[k] = nicediv(mx / 3.4); let s = '', i0 = 0; const sig = ch[0] || y, mm = m[0] ? m[0].f.mean : mean; for (let i = 1; i < 260; i++) if (sig[i - 1] <= mm && sig[i] > mm) { i0 = i; break; } for (let i = i0; i < y.length; i++) { const x = (r.t[i] - r.t[i0]) / tdiv * 60; if (x > W2) break; s += (s ? 'L' : 'M') + x.toFixed(1) + ' ' + (H2 / 2 - (y[i] - z) / d * 45).toFixed(1); } return `<path d="${s}" fill="none" stroke="var(--ch${k + 1})" stroke-width="2.4"/>`; });
+    const gn = m[0] && m[1] && m[0].pp > 1e-9 ? m[1].pp / m[0].pp : null; let ph = gn && m[1].f.amp > 1e-9 ? m[1].f.phase - m[0].f.phase : null; if (ph !== null) { while (ph > 180) ph -= 360; while (ph <= -180) ph += 360; } const thd = m[1] && gn ? Math.abs(m[1].pp / (2 * m[1].f.amp) - 1) : 0;
+    panel.innerHTML = `<h2>Osiloskop</h2>${genRow()}<svg id="scope" viewBox="0 0 ${W2} ${H2}" role="img" aria-label="CH1 ve CH2 dalga şekilleri"><path d="${grid}" stroke="#2b3338" fill="none"/><path d="M300 0V${H2}M0 180H${W2}" stroke="#55606a"/>${tr.join('')}<text x="10" y="${fs + 7}" fill="var(--ch1)" font-size="${fs}">${ch[0] ? `CH1 ${fmt(sc[0])}V/div` : ''}</text><text x="200" y="${fs + 7}" fill="var(--ch2)" font-size="${fs}">${ch[1] ? `CH2 ${fmt(sc[1])}V/div` : ''}</text><text x="590" y="${fs + 7}" fill="#d7dde2" font-size="${fs}" text-anchor="end">${fmt(tdiv)}s/div, ${S.coup}</text></svg>` +
+      big([['CH1 p-p', m[0] ? fmt(m[0].pp, 4) + 'V' : '-'], ['CH2 p-p', m[1] ? fmt(m[1].pp, 4) + 'V' : '-'], ['Kazanç', gn ? +gn.toPrecision(4) + ' V/V' : '-'], ['Kazanç', gn ? (20 * Math.log10(gn)).toFixed(2) + ' dB' : '-'], ['Faz', ph === null ? '-' : ph.toFixed(1).replace('-', '−') + '°'], ['CH2 DC', m[1] ? volt(m[1].f.mean) : '-']]) +
+      `<div class="row"><button type="button" data-act="coup">Kuplaj: ${S.coup}</button></div>${thd > .02 ? '<p class="warn">CH2 sinüsten sapıyor: kırpılma ya da belirgin distorsiyon var.</p>' : ''}<p class="note">CH1: ${esc(nice(pr.CH1 || '-'))}, CH2: ${esc(nice(pr.CH2 || '-'))}. Hesaplayan: ${engName(eng)}${a.init === 'op' ? `, 0–${fmt(a.stop)}s, son 7 periyot` : ', küçük sinyal kararlı halinden başlatıldı'}.</p>`;
+    return [['CH1 p-p', m[0] ? fmt(m[0].pp, 5) + 'V' : '-'], ['CH2 p-p', m[1] ? fmt(m[1].pp, 5) + 'V' : '-'], ['Kazanç', gn ? (20 * Math.log10(gn)).toFixed(3) + ' dB' : '-'], ['Faz', ph === null ? '-' : ph.toFixed(2).replace('-', '−') + '°']];
+  }
+
+  function plot(id, o) { // o: {x:[lo,hi,log], y:[lo,hi], h, xt, yt, lines:[{x,y,c,dash,w}], v:[{x,t}], hz:[{y,t}], pts, xl, yl}
+    const w = Math.max(320, panel.clientWidth - 28), L = 54, R = 12, T = 24, Bm = 38, H = o.h || 260, lx = o.x[2] ? Math.log10 : v => v, X = v => L + (lx(v) - lx(o.x[0])) / (lx(o.x[1]) - lx(o.x[0])) * (w - L - R), Y = v => T + (o.y[1] - v) / (o.y[1] - o.y[0]) * (H - T - Bm);
+    let s = ''; for (const v of o.xt) s += `<path d="M${X(v)} ${T}V${H - Bm}" stroke="var(--line)"/><text x="${X(v)}" y="${H - Bm + 16}" text-anchor="middle">${fmt(v).trim()}</text>`; for (const v of o.yt) s += `<path d="M${L} ${Y(v)}H${w - R}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${+v.toPrecision(4)}</text>`;
+    s += `<text x="${(L + w - R) / 2}" y="${H - 5}" text-anchor="middle">${o.xl}</text><text x="4" y="13">${o.yl}</text><clipPath id="${id}c"><rect x="${L}" y="${T}" width="${w - L - R}" height="${H - T - Bm}"/></clipPath><g clip-path="url(#${id}c)">`;
+    for (const l of o.lines) { let d = ''; for (let i = 0; i < l.x.length; i++) d += (i ? 'L' : 'M') + X(l.x[i]).toFixed(1) + ' ' + Y(l.y[i]).toFixed(1); s += `<path d="${d}" fill="none" stroke="${l.c}" stroke-width="${l.w || 2.4}" ${l.dash ? `stroke-dasharray="${l.dash}"` : ''}/>`; }
+    for (const h of o.hz || []) s += `<path d="M${L} ${Y(h.y)}H${w - R}" stroke="var(--soft)" stroke-dasharray="5 4"/><text x="${w - R - 4}" y="${Y(h.y) - 5}" text-anchor="end">${h.t}</text>`;
+    s += '</g>'; for (const v of o.v || []) s += `<path d="M${X(v.x)} ${T}V${H - Bm}" stroke="var(--key)" stroke-width="1.6"/><text x="${X(v.x) + (X(v.x) > w - 130 ? -5 : 5)}" y="${H - Bm - 8}" text-anchor="${X(v.x) > w - 130 ? 'end' : 'start'}" style="fill:var(--key);font-weight:600">${v.t}</text>`;
+    for (const p of o.pts || []) s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="5" fill="${p.c || 'var(--key)'}"/>${p.t ? `<text x="${X(p.x)}" y="${Y(p.y) - 10}" text-anchor="middle">${p.t}</text>` : ''}`;
+    return `<svg class="plot" id="${id}" width="${w}" height="${H}" viewBox="0 0 ${w} ${H}" role="img" aria-label="${esc(o.yl)} - ${esc(o.xl)}">${s}<g class="cur"></g></svg>`;
+  }
+  const ticks = (lo, hi, n) => { const st = (hi - lo) / n, e = Math.pow(10, Math.floor(Math.log10(st))), k = [1, 2, 5, 10].find(k => k * e >= st) * e, a = []; for (let v = Math.ceil(lo / k - 1e-9) * k; v <= hi + k * 1e-6; v += k) a.push(Math.abs(v) < k * 1e-6 ? 0 : v); return a; };
+  const degs = (lo, hi) => { const k = [15, 30, 45, 90, 180].find(k => (hi - lo) / k <= 4) || 360, a = []; for (let v = Math.ceil(lo / k) * k; v <= hi; v += k) a.push(v || 0); return a; };
+  const acSpec = () => { const a = preset().ac || [50, 1, 1e7]; return { ppd: 100, f1: a[1], f2: a[2] }; };
+  const ports = () => { const { CH1: i, CH2: o } = S.r.probes; return !i || !o || i === '0' || o === '0' ? null : { i, o, want: [...new Set([i, o])] }; };
+  async function acRun(net, eng) { const p = ports(); return p && E.transfer(await ENG[eng].ac(net, acSpec(eng), p.want), p.o, p.i); }
+  async function pBode(seq, eng) {
+    if (!gen()) { panel.innerHTML = noGen('Bode'); return; } if (!S.op) { panel.innerHTML = '<h2>Bode</h2><p>Devre hesaplanamadı.</p>'; return; } if (eng === 'js') busy('Bode'); let h; try { h = await acRun(S.r.net, eng); } catch (e) { if (eng === 'lt') throw e; if (live(seq)) panel.innerHTML = `<h2>Bode</h2><p class="warn">${esc(e.message)}</p>`; return; } if (!live(seq) || S.tab !== 'bode') return;
+    if (!h) { panel.innerHTML = '<h2>Bode</h2><p>CH1 girişe, CH2 çıkışa bağlı olmalı.</p>'; return; }
+    const P = preset(), cs = P.cut, c = cs ? E.cutoffs(h, cs) : {}, hi = Math.ceil(Math.max(...h.db) / 10) * 10 + (Math.max(...h.db) % 10 > 8 ? 5 : 0), lo = Math.max(hi - 80, Math.floor(Math.min(...h.db) / 10) * 10), f = Array.from(h.f), xt = []; for (let k = Math.ceil(Math.log10(f[0]) - 1e-9); k <= Math.log10(f[f.length - 1]) + 1e-9; k++) xt.push(Math.pow(10, k));
+    const x = [f[0], f[f.length - 1], true], v = []; if (c.fL) v.push({ x: c.fL, t: `fL ${fmt(c.fL, 4)}Hz` }); if (c.fH) v.push({ x: c.fH, t: `fH ${fmt(c.fH, 4)}Hz` }); const pmin = Math.floor(Math.min(...h.ph) / 90) * 90, pmax = Math.ceil(Math.max(...h.ph) / 90) * 90, g = gen(), R = !S.issues.length && REF[S.id].cut; S.h = h;
+    panel.innerHTML = `<h2>Kazanç ve faz: CH2 / CH1</h2>${plot('pm', { x, y: [lo, hi], h: 280, xt, yt: ticks(lo, hi, 6), xl: 'Frekans (Hz)', yl: 'Kazanç (dB)', lines: [{ x: f, y: h.db, c: 'var(--ink)' }], v, hz: cs ? [{ y: c.refDb - cs.drop, t: `−${cs.drop.toFixed(2)} dB` }] : [] })}${plot('pp', { x, y: [pmin === pmax ? pmin - 90 : pmin, pmax], h: 170, xt, yt: degs(pmin === pmax ? pmin - 90 : pmin, pmax), xl: 'Frekans (Hz)', yl: 'Faz (°)', lines: [{ x: f, y: h.ph, c: 'var(--soft)' }] })}<p id="cur" class="note">Grafiğin üstünde gezin, o frekanstaki değerleri okursun.</p>` +
+      big([...(cs ? [['Referans kazanç', c.refDb.toFixed(3) + ' dB'], ['Referans kazanç', +c.refMag.toPrecision(4) + ' V/V'], ['fL', c.fL ? fmt(c.fL, 4) + 'Hz' : 'yok'], ['fH', c.fH ? fmt(c.fH, 4) + 'Hz' : 'yok'], ['Bant genişliği', c.fL && c.fH ? fmt(c.fH - c.fL, 4) + 'Hz' : '-']] : []), [`${fmt(g.freq)}Hz'de`, E.interp(h, g.freq).toFixed(3) + ' dB']]) +
+      (R ? `<p class="note">Kayıtlı LTspice sonucu: ${R.refDb.toFixed(3)} dB${R.fL ? `, fL ${fmt(R.fL, 4)}Hz` : ''}${R.fH ? `, fH ${fmt(R.fH, 4)}Hz` : ''}.</p>` : '') + `<p class="note">${cs ? `Cut-off, ${cs.ref === 'max' ? 'en yüksek kazancın' : fmt(cs.ref) + 'Hz kazancının'} ${cs.drop.toFixed(2)} dB altı.` : 'Föy bu devrede cut-off istemiyor.'} Hesaplayan: ${engName(eng)}.</p>`;
+    return [...(cs ? [['Referans kazanç', c.refDb.toFixed(4) + ' dB'], ['fL', c.fL ? fmt(c.fL, 5) + 'Hz' : 'yok'], ['fH', c.fH ? fmt(c.fH, 5) + 'Hz' : 'yok']] : []), [`${fmt(g.freq)}Hz'de`, E.interp(h, g.freq).toFixed(4) + ' dB']];
+  }
+
+  async function pTara(seq, eng) {
+    const P = preset(), rs = S.board.parts.filter(p => p.t === 'R' || p.t === 'C'); if (!S.op) { panel.innerHTML = '<h2>Tarama</h2><p>Devre hesaplanamadı.</p>'; return; } let s = ''; const out = [], sim = ENG[eng];
+    if (eng === 'js') busy('Tarama');
+    try {
+      if (P.gate && S.board.parts.some(p => p.name === 'VGG') && S.board.parts.some(p => p.name === 'VDD')) {
+        const vs = [], is = [], idv = async v => { const n = clone(S.r.net); n.elements.find(e => e.name === 'VGG').dc = v; const o = await sim.op(n); return -o.i.VDD; };
+        if (eng === 'lt') { const j = await api('dc', S.r.net, { source: 'VGG', from: 1.4, to: 1.7, step: .001 }, ['i(vdd)']); j.data[j.x].forEach((v, k) => { vs.push(v); is.push(-j.data['i(vdd)'][k] * 1e3); }); } else for (let v = 1.4; v <= 1.7001; v += .005) { vs.push(v); is.push(await idv(v) * 1e3); }
+        let a = 1.4, b = 1.8; if (eng === 'lt') { const k = is.findIndex(i => i >= .005), q = i => Math.sqrt(Math.max(0, i)); a = b = k > 0 ? vs[k - 1] + (q(.005) - q(is[k - 1])) / (q(is[k]) - q(is[k - 1])) * (vs[k] - vs[k - 1]) : NaN; } else for (let k = 0; k < 22; k++) { const m = (a + b) / 2; if (await idv(m) < 5e-6) a = m; else b = m; } if (!live(seq)) return;
+        out.push(['VGS (5 µA)', a.toFixed(5) + ' V']);
+        s = `<h2>Eşik testi: ID = 5 µA olduğunda VGS</h2>${plot('pg', { x: [1.5, 1.65], y: [0, 6], h: 260, xt: [1.5, 1.55, 1.6, 1.65], yt: [0, 2, 4, 6], xl: 'VGS (V)', yl: 'ID (mA)', lines: [{ x: vs.filter(v => v >= 1.49 && v <= 1.66), y: is.filter((_, k) => vs[k] >= 1.49 && vs[k] <= 1.66), c: 'var(--ink)' }], v: [{ x: a, t: `${a.toFixed(3)} V` }] })}${big([['VGS (5 µA)', a.toFixed(4) + ' V'], ['Kayıtlı LTspice', REF.e5onset.onset.toFixed(4) + ' V'], ['Şu anki ID', amp(-S.op.i.VDD)]])}<p>VGG'yi breadboard'da seçip gerilimini değiştir. Drain kaynağının akım sınırı 5 mA olmalı.</p>`;
+      } else if (P.sweep && byName('R7') >= 0) {
+        const e = S.r.net.elements.find(e => e.name === 'R7'), rows = [], res = e ? await sim.many(P.sweep.values.map(v => { const n = clone(S.r.net); n.elements.find(e => e.name === 'R7').value = v; return n; })) : []; for (const [k, { o }] of res.entries()) { const v = P.sweep.values[k], vo = Math.abs(o.v[e.nodes[0]] - o.v[e.nodes[1]]); rows.push({ v, vo, i: vo / v * 1e3, h: (o.v.V_supply ?? 15) - vo }); } if (!live(seq)) return;
+        const u = rows.filter(r => r.v !== 2200), mi = u.reduce((a, r) => a + r.i, 0) / u.length, mh = u.reduce((a, r) => a + r.h, 0) / u.length, k = u.reduce((a, r) => a + (r.i - mi) * (r.h - mh), 0) / u.reduce((a, r) => a + (r.i - mi) ** 2, 0), is = u.map(r => r.i), lo = Math.min(...is), hi = Math.max(...is), pad = (hi - lo) * .15 || .1;
+        rows.forEach(r => out.push([`Iload, ${r.v} Ω`, r.i.toFixed(4) + ' mA'])); out.push(['Rout', k.toFixed(2) + ' kΩ']);
+        s = `<h2>Yük taraması ve Rout</h2><div class="scroll"><table><thead><tr><th>R7</th><th class="n">V_output</th><th class="n">Iload</th><th class="n">Headroom</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.v} Ω</td><td class="n">${r.vo.toFixed(3)} V</td><td class="n">${r.i.toFixed(3)} mA</td><td class="n">${r.h.toFixed(3)} V</td></tr>`).join('')}</tbody></table></div>${plot('pr', { x: [lo - pad, hi + pad], y: [0, 15], h: 260, xt: ticks(lo - pad, hi + pad, 4), yt: [0, 5, 10, 15], xl: 'Iload (mA)', yl: 'Headroom (V)', lines: [{ x: [lo - pad, hi + pad], y: [mh + k * (lo - pad - mi), mh + k * (hi + pad - mi)], c: 'var(--key)', dash: '6 4' }], pts: u.map(r => ({ x: r.i, y: r.h, c: 'var(--ink)', t: r.v + ' Ω' })) })}${big([['Rout (eğim)', k.toFixed(1) + ' kΩ'], ['Akım değişimi', ((hi - lo) * 1e3).toFixed(0) + ' µA']])}<p>2200 Ω fit'e girmez, orada Q4 ve Q5 doyumdadır.</p>`;
+      } else if (P.zin && gen()) {
+        const h = await acRun(S.r.net, eng); if (!live(seq)) return; const rt = S.board.parts[byName('Rtest')];
+        if (h && rt) { const f = gen().freq, m = Math.pow(10, E.interp(h, f) / 20), t = E.interp(h, f, 'ph') * Math.PI / 180, a = m * Math.cos(t), b = m * Math.sin(t), d = (1 - a) ** 2 + b * b, re = rt.value * (a * (1 - a) - b * b) / d, im = rt.value * b / d; out.push(['Zin', `${re.toFixed(1)} ${im < 0 ? '−' : '+'} j${Math.abs(im).toFixed(1)} Ω`]); s = `<h2>Giriş empedansı, ${fmt(f)}Hz</h2><p>Zin = Rtest · V1 / (VS − V1). CH1 = VS (jeneratör), CH2 = V1 (Rtest'ten sonra).</p>${big([['Zin', `${re.toFixed(0)} ${im < 0 ? '−' : '+'} j${Math.abs(im).toFixed(0)} Ω`], ['|Zin|', fmt(Math.hypot(re, im), 4) + 'Ω'], ['V1 / VS', m.toFixed(4)], ['Kayıtlı LTspice', fmt(Math.hypot(...REF[S.id].zin), 4) + 'Ω']])}`; }
+      }
+      if (rs.length) {
+        const q = S.sweep || (S.sweep = { part: P.exp === 1 ? 'CL' : P.exp === 3 ? 'R1' : P.exp === 4 ? 'CL' : P.exp === 5 ? 'RSS' : P.exp === 6 ? 'RF1' : 'R1', txt: '' }); if (byName(q.part) < 0) q.part = rs[0].name; const p = S.board.parts[byName(q.part)]; if (!q.txt) q.txt = [.5, 1, 2].map(k => fmt(p.value * k).replace(/\s/g, '').replace('µ', 'u')).join(', ');
+        const vals = q.txt.split(/[,;]\s*/).map(E.num).filter(v => v > 0).slice(0, 8), on = S.r.probes.CH2 && S.r.probes.CH2 !== '0' ? S.r.probes.CH2 : P.out, rows = [];
+        const nets = S.r.net.elements.some(e => e.name === q.part) ? vals.map(v => { const n = clone(S.r.net); n.elements.find(e => e.name === q.part).value = v; return n; }) : [], io = gen() && ports(), res = nets.length ? await sim.many(nets, io && acSpec(eng), io && io.want) : [];
+        for (const [k, { o, h: tf }] of res.entries()) { const v = vals[k], row = [fmt(v) + (p.t === 'R' ? 'Ω' : 'F'), o.v[on] === undefined ? '-' : volt(o.v[on])]; if (tf) { const h = E.transfer(tf, io.o, io.i); { const c = E.cutoffs(h, P.cut || {}); row.push(E.interp(h, gen().freq).toFixed(2) + ' dB', c.fL ? fmt(c.fL, 4) + 'Hz' : '-', c.fH ? fmt(c.fH, 4) + 'Hz' : '-'); } } rows.push(row); } if (!live(seq)) return;
+        s += `<h3>Bir parçayı değiştirince ne olur?</h3><div class="row"><label>Parça <select id="s-part">${rs.map(r => `<option ${r.name === q.part ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label><label>Değerler <input type="text" id="s-vals" value="${esc(q.txt)}" style="width:190px"></label></div><div class="scroll"><table><thead><tr><th>${esc(q.part)}</th><th class="n">${esc(nice(on || ''))} DC</th>${rows[0] && rows[0].length > 2 ? '<th class="n">Kazanç</th><th class="n">fL</th><th class="n">fH</th>' : ''}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, k) => `<td class="${k ? 'n' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      }
+      if (live(seq) && S.tab === 'tara') panel.innerHTML = (s.includes('<h2') ? s : '<h2>Tarama</h2>' + s) + `<p class="note" style="margin-top:10px">Hesaplayan: ${engName(eng)}. Breadboard'daki değer değişmez.</p>`; return live(seq) && out;
+    } catch (e) { if (eng === 'lt') throw e; if (live(seq)) panel.innerHTML = `<h2>Tarama</h2><p class="warn">${esc(e.message)}</p>`; }
+  }
+
+  function steps() { const P = S.board.parts, k = p => ({ GND: 1, PSU: 2, GEN: 3, CH: 4 })[p.t] || 0; return P.map((p, i) => [k(p), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => P[x[1]]); }
+  const hole = h => { const s = B.split(h); return B.RAILS.includes(s.row) ? `${s.row[0] === 'T' ? 'üst' : 'alt'} ${s.row[1] === '+' ? '+' : '−'} ray (${s.col})` : h; };
+  function stepText(p) {
+    const h = p.h.map(hole); if (p.t === 'W') return `<b>Kablo</b> ${h[0]} – ${h[1]}`;
+    if (p.t === 'R') return `<b>${esc(p.name)}</b> ${fmt(p.value).trim()}Ω <span class="bands">${bandCols(p.value).map(c => `<i style="background:${c}"></i>`).join('')}</span><br>${h[0]} – ${h[1]} <span class="note">${bandText(p.value)}</span>`;
+    if (p.t === 'C') return `<b>${esc(p.name)}</b> ${fmt(p.value)}F${p.pol ? '' : ` <span class="note">kod ${capCode(p.value)}</span>`}<br>${p.pol ? `+ ucu ${h[0]}, − ucu ${h[1]}` : `${h[0]} – ${h[1]}`}`;
+    if (p.t === 'Q' || p.t === 'M') { const up = B.pos(p.h[0]).x > B.pos(p.h[2]).x; return `<b>${esc(p.name)}</b> ${SHOW[p.model] || p.model}, düz yüzü ${up ? 'karşıya' : 'sana'} bakacak<br>${[...B.PINS[p.model]].map((k, i) => `${k} ${h[i]}`).join(', ')}`; }
+    if (p.t === 'AMM') return `<b>Ampermetre</b> seri: ${h[0]} – ${h[1]}`; if (p.t === 'PSU') return `<b>${esc(p.name)}</b> ${p.value} V: ${h[0]}`; if (p.t === 'GND') return `<b>GND</b> kaynakların ortak ucu, jeneratör ve prob toprağı: ${h[0]}`; if (p.t === 'GEN') return `<b>Jeneratör</b> ${fmt(2 * p.amp)}Vpp, ${fmt(p.freq)}Hz, ofset 0: ${h[0]}`; return `<b>${esc(p.name)}</b> prob ×10: ${h[0]}`;
+  }
+  function pKur() {
+    const st = steps(), done = store.get('done.' + S.id) || [], g = Guide[preset().exp]; S.order = st.map(p => p.name);
+    panel.innerHTML = `<h2>Kurulum sırası</h2><ul class="tips">${g.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul><div class="row"><label>Adım adım göster <input type="range" id="k-step" min="0" max="${st.length}" value="${S.step === null ? st.length : S.step}"></label><span class="note" id="k-n">${S.step === null ? 'hepsi' : S.step + ' / ' + st.length}</span></div><ol class="steps">${st.map((p, i) => `<li data-s="${i}" class="${S.board.parts[S.sel] === p ? 'on' : ''}"><input type="checkbox" id="k-${esc(p.name)}" data-done="${esc(p.name)}" ${done.includes(p.name) ? 'checked' : ''} aria-label="${esc(p.name)} takıldı"><div class="t" data-part="${esc(p.name)}">${stepText(p)}</div></li>`).join('')}</ol>`;
+  }
+  function pSoru() {
+    const g = Guide[preset().exp]; panel.innerHTML = `<h2>${esc(g.title)}: muhtemel sorular</h2><p class="note">Sorular föylerin "Review questions" bölümünden ve prelab adımlarından. Önce kendin cevapla, sonra aç.</p>${g.qa.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}<h3>LTspice</h3><p>Breadboard'daki devrenin netlist'i:</p><div class="row"><button type="button" data-act="copy">Netlisti kopyala</button><button type="button" data-act="open" ${S.bridge ? '' : 'disabled'}>LTspice penceresinde aç</button><span id="copied" class="note" role="status"></span></div>${S.bridge ? '' : '<p class="note">LTspice motoru, bilgisayarda LTspice-ile-baslat.bat ile açınca çalışır.</p>'}`;
+  }
+
+  /* ---------- actions ---------- */
+  function setTool(t) { S.tool = t; S.drag = S.prev = null; S.pend = []; S.ghost = null; S.dmm = t && t.t === 'DMM' ? [] : null; S.sel = -1; drawTools(); drawBoard(); drawHint(); drawInspector(); }
+  function select(i) { S.sel = i; drawBoard(); drawInspector(); if (S.tab === 'sema') pSema(); if (S.tab === 'kur') pKur(); }
+  function analysis() { const g = gen(), a = acSpec('lt'); if (S.tab === 'bode' && g) return ['ac', a]; if (g) return ['tran', { stop: preset().stop || .02, step: 1 / g.freq / 400, from: 0 }]; return ['op', {}]; }
+  function remove(i) { const p = S.board.parts[i]; if (!p) return; edit(() => { S.board.parts.splice(i, 1); S.sel = -1; }); toast(`${p.t === 'W' ? 'Kablo' : p.name} silindi.`, true); }
+  const acts = {
+    undo() { $('#toast').hidden = true; if (S.undo.length) { S.redo.push(clone(S.board)); S.board = S.undo.pop(); S.sel = -1; save(); refresh(); } }, redo() { if (S.redo.length) { S.undo.push(clone(S.board)); S.board = S.redo.pop(); S.sel = -1; save(); refresh(); } },
+    zoomin() { S.zoom = Math.min(2.4, S.zoom * 1.25); drawBoard(); }, zoomout() { S.zoom = Math.max(.62, S.zoom / 1.25); drawBoard(); },
+    empty() { S.build = true; store.set('build.' + S.id, 1); S.showIss = false; S.tab = S.tab === 'kur' ? 'sema' : S.tab; edit(() => { S.board = { id: S.id, parts: [] }; S.sel = -1; }); toast('Tahta boşaltıldı.', true); }, reset() { S.build = false; store.set('build.' + S.id, 0); edit(() => { S.board = B.make(S.id); S.sel = -1; }); toast('Hazır devre yüklendi.', true); },
+    exam() { const l = C.list.filter(p => p.id !== S.id && p.id !== 'e1lp'); load(l[Math.floor(Math.random() * l.length)].id); S.tab = 'sema'; acts.empty(); toast(`Deney ${preset().exp}: ${preset().name}. Tahta boş, sıra sende.`); },
+    flip() { const p = S.board.parts[S.sel]; if (p) edit(() => p.h.reverse()); }, del() { remove(S.sel); }, focus() { const i = $('#i-value') || $('#i-freq') || $('#i-model') || $('#i-color'); if (i) { i.focus(); if (i.select) i.select(); i.scrollIntoView({ block: 'nearest' }); } },
+    dup() { const p = clone(S.board.parts[S.sel]); delete p.h; p.name = fresh({ R: 'Rx', C: 'Cx', Q: 'Qx', M: 'Mx' }[p.t]); setTool(p); },
+    tip() { store.set('tip', 1); $('#tip').hidden = true; }, check() { S.showIss = !S.showIss; drawVerdict(); }, coup() { S.coup = S.coup === 'AC' ? 'DC' : 'AC'; drawPanel(); },
+    async copy() { const [k, a] = analysis(), line = k === 'ac' ? `.ac dec ${a.ppd} ${a.f1} ${a.f2}` : k === 'tran' ? `.tran 0 ${a.stop} 0 ${a.step}` : '.op', t = E.toSpice(S.r.net, line, S.id); try { await navigator.clipboard.writeText(t); $('#copied').textContent = 'Kopyalandı. .cir dosyasına yapıştırıp LTspice\'ta aç.'; } catch { $('#copied').outerHTML = `<textarea readonly rows="10" style="width:100%" aria-label="Netlist">${esc(t)}</textarea>`; } },
+    async open() { const [kind, a] = analysis(); try { const q = await fetch('/api/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: S.id, kind, a, elements: S.r.net.elements, temp: S.r.net.temp }) }), j = await q.json(); $('#copied').textContent = q.ok ? j.file + ' LTspice\'ta açıldı.' : j.error; } catch (e) { $('#copied').textContent = e.message; } }
+  };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button,[data-part],[data-net]'); if (!b || b.disabled || b.closest('#board')) return; const d = b.dataset;
+    if (d.exp) { load(C.list.find(p => p.exp === +d.exp).id); } else if (d.tab) { S.tab = d.tab; if (d.tab !== 'kur' && S.step !== null) { S.step = null; drawBoard(); } drawHead(); drawPanel(); }
+    else if (d.val) { const p = S.board.parts[S.sel]; if (p) edit(() => { p.value = +d.val; }); }
+    else if (d.tool !== undefined) { if (performance.now() - palT > 350) setTool(d.tool === '' || (S.tool && S.tool.t === d.tool && !S.tool.kit) ? null : d.tool === 'DMM' ? { t: 'DMM' } : template(d.tool)); } else if (d.act) acts[d.act]();
+    else if (d.take) { if (performance.now() - palT < 350) return; const p = clone(missing().find(p => p.name === d.take)); delete p.h; p.kit = 1; setTool(p); } else if (d.pick || d.part) { const i = byName(d.pick || d.part); if (i >= 0) select(i); } else if (d.net) { S.net = S.net === d.net ? null : d.net; drawBoard(); if (S.tab === 'sema') pSema(); }
+    else if (b.id === 'eng-js' || b.id === 'eng-lt') { S.eng = b.id === 'eng-lt' ? 'lt' : 'js'; store.set('eng', S.eng); refresh(); }
+  });
+  document.addEventListener('change', e => {
+    const t = e.target, p = S.board.parts[S.sel], v = E.num(t.value), g = gen(), done = store.get('done.' + S.id) || [];
+    if (t.id === 'variant') load(t.value);
+    if (t.id === 'i-value' && p) { if (isFinite(v) && (p.t === 'PSU' || v > 0)) edit(() => { p.value = v; }); else drawInspector(); } if (t.id === 'i-name' && p) { const n = t.value.trim(); if (/^[A-Za-z][A-Za-z0-9_]{0,14}$/.test(n) && byName(n) < 0) edit(() => { p.name = n; }); else drawInspector(); }
+    if (t.id === 'i-model' && p) edit(() => { p.model = t.value; }); if (t.id === 'i-color' && p) edit(() => { p.color = t.value; }); if (t.id === 'i-pol' && p) edit(() => { p.pol = t.checked; });
+    if ((t.id === 'i-vpp' || t.id === 'g-vpp') && g && v > 0) edit(() => { g.amp = v / 2; }); if ((t.id === 'i-freq' || t.id === 'g-freq') && g && v > 0) edit(() => { g.freq = Math.min(1e8, Math.max(.01, v)); });
+    if (t.id === 's-part') { S.sweep = { part: t.value, txt: '' }; drawPanel(); } if (t.id === 's-vals') { S.sweep.txt = t.value; drawPanel(); }
+    if (t.dataset.done) store.set('done.' + S.id, t.checked ? [...done, t.dataset.done] : done.filter(x => x !== t.dataset.done));
+  });
+  document.addEventListener('input', e => { if (e.target.id === 'k-step') { const n = +e.target.value, st = steps(); S.step = n === st.length ? null : n; $('#k-n').textContent = S.step === null ? 'hepsi' : n + ' / ' + st.length; S.sel = n ? S.board.parts.indexOf(st[n - 1]) : -1; drawBoard(); drawInspector(); document.querySelectorAll('ol.steps li').forEach((l, i) => l.classList.toggle('on', i === n - 1)); } });
+  document.addEventListener('keydown', e => {
+    if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); acts[e.shiftKey ? 'redo' : 'undo'](); } else if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); acts.redo(); } else if (e.key === 'Escape') { if (S.drag || S.tool) setTool(null); else if (S.sel >= 0) select(-1); } else if (e.key === 'Delete' || e.key === 'Backspace') { if (S.sel >= 0) { e.preventDefault(); acts.del(); } } else if (k === 'f' && !e.ctrlKey && !e.metaKey) acts.flip(); else if (/^arrow/.test(k) && S.sel >= 0 && !e.target.closest('#tabs')) { const p = S.board.parts[S.sel], rows = Object.keys(B.ROWY), dc = k === 'arrowleft' ? -1 : k === 'arrowright' ? 1 : 0, dr = k === 'arrowup' ? -1 : k === 'arrowdown' ? 1 : 0, n = p.h.map(h => { const s = B.split(h); return rows[rows.indexOf(s.row) + dr] + (s.col + dc); }); e.preventDefault(); if (n.every(h => B.valid(h) && !taken(h, S.sel))) edit(() => { p.h = n; }); }
+  });
+
+  /* ---------- pointer: place, drag, delete ---------- */
+  const board = $('#board'), wrap = $('#boardwrap'); let raf = 0, last = null, pal = null, palT = -1e9;
+  const pt = e => { const m = board.getScreenCTM().inverse(); return { x: e.clientX * m.a + m.e, y: e.clientY * m.d + m.f }; };
+  const outside = e => { const r = wrap.getBoundingClientRect(); return e.clientX < r.left - 6 || e.clientX > r.right + 6 || e.clientY < r.top - 6 || e.clientY > r.bottom + 6; };
+  const note = t => { $('#hint').innerHTML = `<b class="warn">${esc(t)}</b>`; }, two = p => ['R', 'C', 'W', 'AMM'].includes(p.t), three = p => p.t === 'Q' || p.t === 'M', free = h => B.valid(h) && !taken(h);
+  /* Holes a new part takes when it is dropped on h without stretching it. */
+  function span(p, h) {
+    const s = B.split(h), rail = B.RAILS.includes(s.row); if (three(p)) { const n = [-1, 0, 1].map(d => s.row + (s.col + d)); return !rail && n.every(free) ? n : null; } if (!free(h)) return null; if (!two(p)) return [h];
+    const o = (rail ? [0, 1, -1].map(d => (s.row[0] === 'T' ? 'j' : 'a') + (s.col + d)) : [4, -4, 3, -3, 5, -5].map(d => s.row + (s.col + d))).find(free); return o ? [h, o] : null;
+  }
+  function propose(p, q, h0, stretch) {
+    const h = B.nearest(q.x, q.y); if (h0 && stretch) return { p, q: [B.pos(h0), h ? B.pos(h) : q], near: [h0, h], tgt: h && h !== h0 && free(h) ? [h0, h] : null };
+    const a = h0 || h, n = a && span(p, a); if (n) return { p, q: n.map(B.pos), near: n, tgt: n }; const o = three(p) ? [-20, 0, 20] : two(p) ? [0, 80] : [0]; return { p, q: o.map(d => ({ x: q.x + d, y: q.y })), near: [a], tgt: null };
+  }
+  function add(h) {
+    const p = Object.assign({}, S.tool, { h }), kit = p.kit; delete p.kit; const again = p.t === 'W' && !(S.drag && S.drag.pal); S.pend = []; S.drag = S.prev = null;
+    edit(() => { if (p.t === 'CH' || p.t === 'GEN') S.board.parts = S.board.parts.filter(x => x.name !== p.name); S.board.parts.push(p); }); if (again) S.tool = template('W'); else { S.tool = null; S.sel = kit ? -1 : S.board.parts.length - 1; } drawTools(); drawBoard(); drawHint(); drawInspector();
+  }
+  function meter(h) { if (!S.dmm || S.dmm.length > 1) S.dmm = []; S.dmm.push(h); drawOver(); drawHint(); }
+  /* Finger drags aim a little above the finger, so the target hole stays visible. */
+  const aim = (e, d) => { const q = pt(e); if (e.pointerType === 'touch' && d.moved && (d.end !== null || d.add)) q.y -= 34 * W / $('#boardin').clientWidth; return q; };
+  function step(e) {
+    const d = S.drag; if (!d) return; let q = pt(e);
+    if (!d.moved) { if (Math.hypot(e.clientX - d.cx, e.clientY - d.cy) < (e.pointerType === 'touch' ? 10 : 5)) { if (!d.add) return; } else d.moved = true; }
+    q = aim(e, d); d.out = outside(e); d.live = true;
+    if (d.add) Object.assign(d, propose(S.tool, q, d.pal || !two(S.tool) ? null : d.h0, d.moved || S.pend.length));
+    else {
+      const p = S.board.parts[d.i]; let n;
+      if (d.end !== null) { d.q = d.q0.slice(); d.q[d.end] = q; n = d.h0.slice(); n[d.end] = B.nearest(q.x, q.y); d.near = [n[d.end]]; } else { d.q = d.q0.map(z => ({ x: z.x + q.x - d.from.x, y: z.y + q.y - d.from.y })); n = d.near = d.q.map(z => B.nearest(z.x, z.y)); }
+      let ok = !d.out && n.every(x => x && !taken(x, d.i)) && new Set(n).size === n.length; if (ok && three(p)) { const s = n.map(B.split), s0 = d.h0.map(B.split); ok = s.every((z, k) => z.row === s[0].row && z.col - s[0].col === s0[k].col - s0[0].col) && !B.RAILS.includes(s[0].row); }
+      d.tgt = ok ? n : null; if (d.out) d.near = [];
+      $('#hint').innerHTML = d.out ? '<b class="warn">Bırakırsan silinir.</b>' : `<b>${esc(p.t === 'W' ? 'Kablo' : p.name)}</b> ${ok ? n.join(' → ') : 'buraya sığmıyor'}`;
+    }
+    $('#ctx').hidden = true; drawParts(); drawOver();
+  }
+  function frame() { raf = 0; if (!S.drag || !last) return; const r = wrap.getBoundingClientRect(), m = Math.min(44, r.width / 8), v = last.clientX < r.left + m ? -1 : last.clientX > r.right - m ? 1 : 0; if (v && S.drag.moved && !outside(last)) { wrap.scrollLeft += v * 9; raf = requestAnimationFrame(frame); } step(last); }
+  function cancel() { S.drag = null; last = null; drawBoard(); drawHint(); }
+  board.addEventListener('pointerdown', e => {
+    if (e.button || S.drag) return; $('#toast').hidden = true; const q = pt(e), h = B.nearest(q.x, q.y), base = { cx: e.clientX, cy: e.clientY, from: q, id: e.pointerId, moved: false, live: false };
+    if (S.tool) { if (!h) return; e.preventDefault(); if (S.tool.t === 'DMM') return meter(h); if (S.pend.length ? h !== S.pend[0] && taken(h) : two(S.tool) && taken(h)) return note(`${h} dolu. Aynı sıradaki başka bir deliği kullan.`); board.setPointerCapture(e.pointerId); S.prev = null; S.drag = Object.assign(base, { add: true, end: null, h0: S.pend[0] || h }); return step(e); }
+    /* A lead in the hole under the pointer wins over any body or label drawn on top of it. */
+    const z = h && B.pos(h), at = z && Math.hypot(z.x - q.x, z.y - q.y) < 9.5 ? S.board.parts.findIndex(p => p.h.includes(h)) : -1, g = e.target.closest('[data-p]'); if (at < 0 && !g) { S.drag = Object.assign(base, { tap: h || '' }); return; }
+    const i = at >= 0 ? at : +g.dataset.p, P = S.board.parts[i]; if (e.pointerType === 'touch' && S.sel !== i) { S.drag = Object.assign(base, { pick: i }); return; }
+    const end = P.h.length === 1 ? 0 : at < 0 || three(P) ? null : P.h.indexOf(h); e.preventDefault(); board.setPointerCapture(e.pointerId); S.drag = Object.assign(base, { i, end, h0: P.h.slice(), q0: P.h.map(B.pos) }); if (S.sel !== i) select(i);
+  });
+  document.addEventListener('pointermove', e => {
+    if (pal && !S.drag && e.pointerId === pal.id && Math.hypot(e.clientX - pal.x, e.clientY - pal.y) > 9) { setTool(pal.kit || template(pal.t)); S.drag = { add: true, pal: true, end: null, moved: true, live: true, id: pal.id, cx: pal.x, cy: pal.y }; pal = null; }
+    const d = S.drag; if (d && e.pointerId === d.id && d.pick === undefined && d.tap === undefined) { last = e; if (!raf) raf = requestAnimationFrame(frame); return; }
+    if (e.pointerType !== 'mouse' || !board.contains(e.target)) { if (S.prev) { S.prev = null; drawOver(); } return; }
+    const q = pt(e), h = B.nearest(q.x, q.y), over = h !== S.over; S.over = h;
+    if (S.tool) { if (S.tool.t !== 'DMM' && (over || S.pend.length)) { S.prev = h || S.pend.length ? propose(S.tool, q, S.pend[0], !!S.pend.length) : null; if (S.prev && S.tool.t === 'W' && !S.pend.length) { S.prev.q = null; S.prev.near = [h]; S.prev.tgt = free(h); } drawOver(); } }
+    else if (over) { drawHint(h); const n = h && S.r ? S.r.netAt(h) : null; if (n !== S.net) { S.net = n; drawNet(); } }
+  });
+  document.addEventListener('pointerup', e => {
+    pal = null; const d = S.drag; if (!d || e.pointerId !== d.id) return; cancelAnimationFrame(raf); raf = 0;
+    if (d.pick !== undefined) { S.drag = null; return select(d.pick); }
+    if (d.tap !== undefined) { S.drag = null; if (Math.hypot(e.clientX - d.cx, e.clientY - d.cy) > 10) return; if (S.sel >= 0) select(-1); if (e.pointerType !== 'mouse') { S.net = d.tap && S.r ? S.r.netAt(d.tap) : null; drawNet(); drawHint(d.tap); } return; }
+    step(e); if (d.pal) palT = performance.now(); last = null;
+    if (d.add) { if (d.pal && d.out) return setTool(null); if (d.tgt && !(S.tool.t === 'W' && !d.moved && !S.pend.length)) return add(d.tgt); if (S.tool.t === 'W' && !d.moved && !S.pend.length) { S.pend = [d.h0]; S.drag = null; drawOver(); return drawHint(); } S.drag = null; if (d.pal) setTool(null); else drawBoard(); return note('Buraya sığmıyor, boş delikler gerekiyor.'); }
+    if (!d.moved) return cancel(); if (d.out) { S.drag = null; return remove(d.i); }
+    S.drag = null; if (d.tgt && d.tgt.join() !== d.h0.join()) edit(() => { S.board.parts[d.i].h = d.tgt; }); else { drawBoard(); if (d.tgt) drawHint(); else note('Oraya sığmadı, eski yerinde kaldı.'); }
+  });
+  document.addEventListener('pointercancel', () => { pal = null; if (S.drag) cancel(); });
+  board.addEventListener('pointerleave', () => { if (S.drag) return; S.over = null; if (S.prev) { S.prev = null; drawOver(); } if (S.net && !coarse()) { S.net = null; drawNet(); drawHint(); } });
+  document.addEventListener('pointerdown', e => { const b = !e.button && e.target.closest('[data-tool],[data-take]'); if (!b || b.dataset.tool === '' || b.dataset.tool === 'DMM') return; let kit = null; if (b.dataset.take) { kit = clone(missing().find(p => p.name === b.dataset.take)); delete kit.h; kit.kit = 1; } pal = { t: b.dataset.tool, kit, x: e.clientX, y: e.clientY, id: e.pointerId }; });
+  wrap.addEventListener('scroll', () => { if (S.sel >= 0 && !S.drag) drawCtx(); }, { passive: true });
+  panel.addEventListener('pointermove', e => {
+    const g = e.target.closest('#pm,#pp'); if (!g || !S.h) return; const r = g.getBoundingClientRect(), u = Math.min(1, Math.max(0, (e.clientX - r.left - 54) / (r.width - 66))), f = S.h.f[0] * Math.pow(S.h.f[S.h.f.length - 1] / S.h.f[0], u), db = E.interp(S.h, f); $('#cur').innerHTML = `<b>${fmt(f, 4)}Hz</b>: ${db.toFixed(3)} dB, ${+Math.pow(10, db / 20).toPrecision(4)} V/V, ${E.interp(S.h, f, 'ph').toFixed(1)}°`;
+    panel.querySelectorAll('.cur').forEach(c => { c.innerHTML = `<path d="M${54 + u * (r.width - 66)} 24V${c.closest('svg').clientHeight - 38}" stroke="var(--key)" stroke-dasharray="3 3"/>`; });
+  });
+  let pw = 0; new ResizeObserver(() => { const w = panel.clientWidth; if (Math.abs(w - pw) > 24) { pw = w; if (S.op && ['bode', 'tara'].includes(S.tab)) drawPanel(); } }).observe(panel);
+  window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (C.byId[h] && h !== S.id) load(h); });
+
+  /* ---------- start ---------- */
+  const start = async d => {
+    d = d || {}; const h = location.hash.slice(1), w = innerWidth; if (w < 700) S.zoom = 1.25; if (TABS.some(t => t[0] === d.tab)) S.tab = d.tab; load(C.byId[h] ? h : C.byId[store.get('id')] ? store.get('id') : 'e4ce'); if (d.board && d.id === S.id) { S.board = d.board; S.build = d.build; refresh(); }
+    const local = /^(127\.0\.0\.1|localhost)$/.test(location.hostname); $('#engine').hidden = !local && location.protocol !== 'file:'; if (!store.get('tip')) $('#tip').hidden = false;
+    if (local) try { const q = await fetch('/api/status'), j = await q.json(); if (j.app === 'ee3012' && j.ltspice) { S.bridge = true; if (store.get('eng') === 'lt') S.eng = 'lt'; refresh(); } } catch { /* no bridge */ }
+  };
+  const hot = self.claude && self.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ id: S.id, tab: S.tab, build: S.build, board: S.board })); if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
+}
+</script>
+</body>
+</html>
