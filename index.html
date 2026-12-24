@@ -68,6 +68,8 @@ input[type=range]{accent-color:var(--key);width:100%;max-width:340px}
 @media(prefers-reduced-motion:no-preference){button{transition:border-color .12s}}
 
 #ltbar{margin:10px 14px 0;color:var(--soft);font-variant-numeric:tabular-nums}#ltbar.bad{color:var(--bad)}#ltbar.ok{color:var(--good,var(--soft))}
+
+.psu{display:block;width:100%;max-width:460px;margin:6px 0 12px}ol.how{margin:0 0 14px;padding-left:22px}ol.how li{margin-bottom:6px}#panel li{max-width:70ch}#panel .scroll+p{margin-top:10px}
 </style>
 </head>
 <body>
@@ -851,6 +853,8 @@ C2 V_junction 0 10u${mode === 'C' ? '\nRF1 V_emitter1 V_feedback 47k\nC1 V_outpu
         ['Gürültüye yakın çıkış nasıl raporlanır?', 'Kesin değer verilmez. Gürültü tabanı ölçülür ve "çıkış ≤ X mVpp" şeklinde üst sınır yazılır, ölçek ve averaging belirtilir.'],
         ['İki kazancın oranına CMRR denir mi?', 'Doğrudan denmez. CMRR = |Ad/Acm| tanımında Ad saf diferansiyel kazançtır. Tek girişli ölçümde hem diferansiyel hem ortak bileşen (vp/2) vardır. Acm çok küçükse yaklaşık değer verir, bunu belirtmek gerekir.'],
         ['Tek girişli oran neden otomatik olarak Ad değil?', 'Tek girişte vid = vp ama vicm = vp/2: Vout/vp = Ad + Acm/2. Ayrıca sonlu genlikte tanh biçimli doğrusal olmama etkisi girer. Burada R3 ve R4 devreyi doğrusallaştırdığı için fark küçüktür: küçük sinyal 38.0, 100 mVpp girişte 37.9.'],
+        ['−15 V nasıl elde edilir?', 'İki izole çıkış seri bağlanır: CH1\'in − ucu ile CH2\'nin + ucu birleşir ve GND olur. CH1 + ucu GND\'ye göre +15 V, CH2 − ucu −15 V verir. Çıkışlar izole değilse bu bağlantı kısa devre olabilir.'],
+        ['Prob ve jeneratör siyah uçları neden yalnızca GND\'ye takılır?', 'Bu uçlar cihazın içinde birbirine ve şebeke toprağına bağlı olabilir. Biri −15 V rayına ya da bir transistör bacağına takılırsa o nokta toprağa kısa devre olur.'],
         ['İdeal bias akımları?', 'IEE = (30−0.7)/15.1k = 1.94 mA, kollar yarı yarıya: IC1 = IC2 = 0.97 mA, V_output = 15 − 9.7 = 5.3 V. LTspice: 0.985 mA ve 5.15 V.']
       ]
     },
@@ -862,6 +866,7 @@ C2 V_junction 0 10u${mode === 'C' ? '\nRF1 V_emitter1 V_feedback 47k\nC1 V_outpu
         ['Cascode bütün yüksek frekans sınırlarını kaldırır mı?', 'Hayır. Yalnızca Q1\'deki Miller çarpımını azaltır. Girişteki Rsig–Cπ kutbu, Q2 collector\'ındaki Cµ, CL ve prob kapasitesi kalır. fH 71.3 kHz → 350 kHz olur, sonsuz olmaz.'],
         ['10 pF çıkış kondansatörlü devreyi prob nasıl etkiler?', '×10 prob ~10–15 pF ekler, yani çıkış kapasitesini iki katından fazla yapar. Çıkış kutbunu aşağı çeker. Etkisi en çok cascode\'da görülür.'],
         ['Miller etkisini hangi ölçümler destekler?', 'Orta bant kazancı neredeyse aynıyken (21.99 / 21.82 dB) fH\'nin 4.9 kat artması ve V_interstage\'de sinyalin çok küçük olması. Q1\'in kazancı ≈ −1\'e iner, Cµ(1+|A|) küçülür.'],
+        ['−15 V nasıl elde edilir, GND neresi?', 'İki izole çıkış seri bağlanır: CH1\'in − ucu ile CH2\'nin + ucu birleşir ve GND olur. CH1 + ucu +15 V, CH2 − ucu −15 V rayıdır. Prob ve jeneratör siyah uçları yalnızca bu GND\'ye gider.'],
         ['Üst cut-off cihazın güvenilir aralığı dışındaysa?', 'Yalnızca alt sınır yazılır: "fH > ölçülen en yüksek güvenilir frekans". Sayı uydurulmaz.'],
         ['İki yükseltecin karşılaştırması?', 'CE: 21.99 dB, fL 104 Hz, fH 71.3 kHz. Cascode: 21.82 dB, fL 102 Hz, fH 350 kHz (LTspice, −3 dB, dekat başına 100 nokta). Föydeki .ac dec 10 ile imleç 70.8 ve 348 kHz okur, çünkü noktalar seyrektir. Kazanç ve fL aynı kalır, bant genişliği yaklaşık 5 kat artar.']
       ]
@@ -894,6 +899,70 @@ C2 V_junction 0 10u${mode === 'C' ? '\nRF1 V_emitter1 V_feedback 47k\nC1 V_outpu
   };
 });
 
+/* Bench wiring notes: how the supply, generator, probes and meter connect for each circuit. */
+(function (root, f) { if (typeof module === 'object' && module.exports) module.exports = f(); else root.Bench = f(); })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const RED = '#d3202a', BLK = '#23262a', BLU = '#2461d6', ORG = '#f07d14';
+  const kind = (id, parts) => { const s = parts.filter(p => p.t === 'PSU'); return id === 'e5onset' ? 'two' : !s.length ? 'none' : s.some(p => p.value < 0) ? 'dual' : 'single'; };
+
+  /* ---------- supply drawing ---------- */
+  const T = [48, 124, 236, 312], TY = 84;
+  const post = (x, sign, off) => `<g opacity="${off ? .35 : 1}"><circle cx="${x}" cy="${TY}" r="11" fill="${sign === '+' ? RED : BLK}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${TY + 5}" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">${sign}</text></g>`;
+  const wire = (d, c) => `<path d="${d}" fill="none" stroke="var(--panel)" stroke-width="8"/><path d="${d}" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" opacity=".55"/><path d="${d}" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`;
+  const rail = (x, w, c, a, b) => `<rect x="${x - w / 2}" y="190" width="${w}" height="46" rx="7" fill="${c}" stroke="#fff" stroke-opacity=".4"/><text x="${x}" y="210" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">${a}</text><text x="${x}" y="227" text-anchor="middle" font-size="12.5" fill="#fff">${b}</text>`;
+  function box(ch1, ch2, off) {
+    const lcd = (x, n, v, o) => `<g opacity="${o ? .4 : 1}"><text x="${x - 60}" y="37" font-size="14" font-weight="700" fill="#eceef0">${n}</text><rect x="${x - 26}" y="19" width="84" height="26" rx="4" fill="#0b0e10"/><text x="${x + 16}" y="38" text-anchor="middle" font-size="16" font-weight="700" fill="#4fd0b0">${v}</text></g>`;
+    return `<rect x="4" y="6" width="352" height="104" rx="10" fill="#3a4047" stroke="#0006"/>${lcd(86, 'CH1', ch1)}${lcd(274, 'CH2', ch2, off)}${post(T[0], '+')}${post(T[1], '−')}${post(T[2], '+', off)}${post(T[3], '−', off)}`;
+  }
+  const svg = (t, s) => `<svg class="psu" viewBox="0 0 360 242" role="img" aria-label="${t}">${s}</svg>`;
+  function draw(k, v) {
+    if (k === 'dual') return svg('CH1 eksi ile CH2 artı birleşir ve GND olur. CH1 artı +15 V, CH2 eksi −15 V rayına gider.',
+      box('15.0 V', '15.0 V') + wire(`M${T[0]} 95V188`, RED) + wire(`M${T[1]} 95V128H${T[2]}V95`, BLK) + wire('M180 128V188', BLK) + wire(`M${T[3]} 95V188`, BLU) + `<circle cx="180" cy="128" r="6" fill="${BLK}" stroke="#fff" stroke-width="2"/><text x="190" y="151" font-size="13.5" font-weight="600" fill="var(--ink)">ortak uç</text><text x="190" y="168" font-size="13.5" fill="var(--ink)">= GND</text>`
+      + rail(T[0] + 8, 104, RED, '+15 V', 'üst + ray') + rail(180, 104, BLK, 'GND', 'üst − ray') + rail(T[3] - 8, 104, BLU, '−15 V', 'alt − ray'));
+    if (k === 'two') return svg('İki ayrı çıkış. İkisinin de eksi ucu GND rayına gider.',
+      box('5.0 V', '0 → 2 V') + wire(`M${T[0]} 95V188`, RED) + wire(`M${T[1]} 95V140H${T[3]}V95`, BLK) + wire('M180 140V188', BLK) + wire(`M${T[2]} 95V126`, ORG) + wire(`M${T[2]} 154V176H304V188`, ORG) + `<path d="M${T[2]} 126A14 14 0 0 1 ${T[2]} 154" fill="none" stroke="${ORG}" stroke-width="4"/><circle cx="180" cy="140" r="6" fill="${BLK}" stroke="#fff" stroke-width="2"/>`
+      + rail(T[0] + 8, 104, RED, '+5 V', 'üst + ray') + rail(180, 104, BLK, 'GND', 'üst − ray') + rail(T[3] - 8, 104, ORG, 'VGG', 'gate, f13'));
+    return svg('Tek çıkış. Artı uç üst artı raya, eksi uç GND rayına gider.',
+      box(v + '.0 V', '', true) + wire(`M${T[0]} 95V188`, RED) + wire(`M${T[1]} 95V150H180V188`, BLK) + `<text x="274" y="134" text-anchor="middle" font-size="13.5" fill="var(--soft)">CH2 boş kalır</text>`
+      + rail(T[0] + 8, 104, RED, `+${v} V`, 'üst + ray') + rail(180, 104, BLK, 'GND', 'üst − ray'));
+  }
+
+  /* ---------- text ---------- */
+  const li = a => a.map(t => `<li>${t}</li>`).join(''), ol = a => `<ol class="how">${li(a)}</ol>`, ul = a => `<ul class="tips">${li(a)}</ul>`;
+  const ASK = 'Akım sınırını asistana onaylat.';
+  const SAME = '<p class="note">Buradaki CH1 ve CH2 güç kaynağının kanalları. Osiloskobun CH1 ve CH2 probları ayrı şeyler.</p>';
+  function supply(k, v, cur) {
+    const use = cur ? `<p class="note">Uygulamanın hesapladığı besleme akımı ${cur}. Bu değerin çok üstünde akım görürsen kapat ve bağlantıyı kontrol et.</p>` : '';
+    if (k === 'none') return '<h3>Güç kaynağı</h3><p><b>Bu deneyde güç kaynağı yok.</b> Devre yalnızca direnç ve kondansatörden oluşur. Sinyali jeneratör verir, osiloskop ölçer.</p>';
+    if (k === 'dual') return `<h3>Güç kaynağı: −15 V için seri mi bağlanır?</h3><p><b>Evet, iki çıkış seri bağlanır.</b> CH1'in − ucu ile CH2'nin + ucu birleşir. Bu birleşim GND olur. CH1 + sana +15 V, CH2 − sana −15 V verir.</p>${draw(k)}${SAME}`
+      + ol(['Kaynak kapalıyken başla. Devreye henüz hiçbir şey takma.', 'CH1 − ile CH2 + ucunu birleştir. Bunun iki yolu var, aşağıda yazıyor.', `İki kanalı da 15 V'a ayarla. ${ASK}`, 'Multimetrenin siyah ucunu (COM) ortak uca koy. CH1 + ucunda <b>+15 V</b>, CH2 − ucunda <b>−15 V</b> okumalısın.', 'Kaynağı kapat. Önce GND kablosunu, sonra +15 V ve −15 V kablolarını tahtaya tak.', 'Asistan baktıktan sonra aç. Jeneratörün çıkışı bu sırada kapalı olsun.'])
+      + `<h3>Birleştirmenin iki yolu</h3>${ul(['<b>Kabloyla (föydeki yol):</b> kanallar bağımsız modda kalır. CH1 − ile CH2 + arasına kısa bir kablo takarsın, iki kanalı ayrı ayrı 15 V yaparsın.', '<b>SERIES düğmesiyle (GW Instek GPS-3303):</b> soldaki TRACKING düğmesi basılı, sağdaki dışarıda olur. Kaynak bu iki ucu içeriden birleştirir, CH1\'in gerilim ayarı iki kanalı birden değiştirir.', '<b>Geratech MCH-305D:</b> düğmelerinin ne yaptığı kılavuzundan doğrulanamadı. Kabloyla yap ya da asistana sor.', 'İki düğme de basılıysa mod paraleldir. O modda −15 V elde edemezsin.'])}`
+      + `<p class="warn">Tahtadaki alt − ray burada −15 V. GND değil. Prob ve jeneratör siyah uçlarını oraya takma.</p>${use}`;
+    if (k === 'two') return `<h3>Güç kaynağı: seri mi bağlanır?</h3><p><b>Hayır.</b> İki ayrı çıkış kullanılır: biri drain'e 5 V, diğeri gate'e 0 V'tan başlayan VGG. İkisinin de − ucu GND'ye gider.</p>${draw(k)}${SAME}`
+      + ol(['İki kanal bağımsız modda olsun. GPS-3303\'te iki TRACKING düğmesi de dışarıda durur.', 'CH1\'i 5 V\'a ayarla, akım sınırını <b>5 mA</b> yap. Asistana kontrol ettir.', 'CH2\'yi (gate) <b>0 V</b>\'a indir. Ölçüme oradan başla ve yavaş yavaş artır.', 'Ampermetreyi 5 V ile drain arasına <b>seri</b> tak: + ucu kaynağa, − ucu drain\'e bakar.', 'Önce iki − ucu GND rayına bağla, sonra + uçları tak.', 'Akım 5 µA civarına gelince dur. Kaynak akım sınırına girerse de dur ve nedenini not et.'])
+      + `<p class="note">Uygulamadaki VGG değeri, eşik noktasına (yaklaşık 5 µA) ayarlı gelir. Laboratuvarda sen 0 V'tan başlayıp bu noktayı ararsın.</p>`;
+    return `<h3>Güç kaynağı: seri mi bağlanır?</h3><p><b>Hayır, tek çıkış yeter.</b> CH1 + ucu +${v} V rayına, CH1 − ucu GND rayına gider. Bu deneyde eksi besleme yok.</p>${draw(k, v)}`
+      + ol(['Kaynak kapalıyken başla. GPS-3303\'te iki TRACKING düğmesi de dışarıda dursun (bağımsız mod).', `CH1'i ${v} V'a ayarla. ${ASK}`, `Multimetreyle ölç: siyah uç (COM) − uçta, kırmızı uç + uçta. <b>+${v} V</b> okumalısın.`, `Kaynağı kapat. Önce GND kablosunu, sonra +${v} V kablosunu tahtaya tak.`, 'Asistan baktıktan sonra aç.'])
+      + `<p class="note">Uygulamada üst − ray ile alt − ray bir kabloyla birleşik, ikisi de GND. Kendi tahtanda da bu kabloyu tak.</p>${use}`;
+  }
+  const chassis = '<p class="note">Kaynağın üstünde ayrıca GND yazan bir uç varsa o şasi (toprak) ucudur. Devrenin GND\'sini oradan değil, yukarıdaki ortak uçtan al.</p>';
+
+  /* leads: [{ name, sig, gnd }] for the instruments on the board now. */
+  const table = leads => `<div class="scroll"><table><thead><tr><th>Cihaz</th><th>Sinyal ucu</th><th>Siyah uç</th></tr></thead><tbody>${leads.map(l => `<tr><td>${l.name}</td><td>${l.sig}</td><td>GND, ${l.gnd}</td></tr>`).join('')}</tbody></table></div>`;
+  function html(k, o) {
+    const gen = o.gen, scope = o.leads.some(l => l.ch);
+    let s = `<h2>Cihazları bağlama: ${o.title}</h2>` + supply(k, o.v, o.cur) + (k === 'none' ? '' : chassis);
+    s += '<h3>Siyah uçlar nereye?</h3>' + (o.leads.length ? '<p>Jeneratörün ve iki probun siyah ucu <b>her zaman GND rayına</b> gider. Tahtada siyah kabloyla çizili. Krokodil tahtaya girmez: GND rayına kısa bir kablo tak, krokodili ona tuttur.</p>' + table(o.leads) : '<p>Bu ölçümde jeneratör ve osiloskop yok, yalnızca multimetre kullanılır. Siyah ucu (COM) GND rayına koy.</p>');
+    if (o.leads.length) s += '<p class="warn">Siyah uçlar cihazın içinde birbirine ve şebeke toprağına bağlı olabilir. Birini ' + (k === 'none' ? 'GND dışında' : k === 'dual' ? 'base, collector ya da −15 V gibi' : o.fet ? 'gate, drain ya da source gibi' : 'base, collector ya da emitter gibi') + ' bir noktaya takarsan orayı toprağa kısa devre edersin.</p>';
+    if (gen) s += `<h3>Jeneratör</h3>${ul([`Sinüs, <b>${gen.vpp}</b>, <b>${gen.f}</b>, ofset <b>0 V</b>.`, ...(o.sweep ? ['Frekans cevabı ölçerken frekansı değiştir, her noktada CH1\'i yeniden oku.'] : []), 'Genliği jeneratörün ekranından değil, CH1\'den oku. 50 Ω yüke göre ayarlı jeneratör bu devreye ekranda yazandan fazlasını, en çok iki katını verir.', ...(k === 'none' ? [] : ['Besleme açılana kadar çıkışı kapalı dursun.'])])}`;
+    if (scope) s += `<h3>Osiloskop</h3>${ul(['Probun üstündeki anahtar <b>×10</b>, kanal menüsü de <b>10X</b> olsun. Biri farklıysa okuma 10 kat yanlış çıkar.', 'Önce probu cihazın kare dalga ucuna takıp kompanze et.', `Kuplaj DC, tetikleme CH1. Ekrana 2 ile 5 periyot sığdır${gen ? `, bir periyot ${gen.T}` : ''}.`, 'Vpp\'yi ölçüm menüsünden oku. Sinyal gürültülüyse averaging 16 ve 20 MHz bant sınırı aç.', 'Bir direncin iki ucu arasını tek probla ölçme. CH1\'i bir uca, CH2\'yi diğerine koy, farkı MATH ile al (CH1 − CH2).'])}`;
+    s += `<h3>Multimetre</h3>${ul(['<b>Gerilim:</b> siyah uç (COM) GND\'de, kırmızı uç ölçtüğün noktada.' + (k === 'none' ? '' : o.fet ? ' VGS ya da VDS için iki ucu iki bacağa koy.' : ' VBE ya da VCE için iki ucu iki bacağa koy.'), k === 'two' ? '<b>Akım:</b> yalnızca seri bağlanır. Kaynağa ya da dirence paralel takarsan kısa devre olur. Takmadan önce beslemeyi kapat.' : '<b>Akım:</b> ampermetre takma. Direncin üstündeki gerilimi ölç, dirence böl (I = V / R).', k === 'none' ? '<b>Direnç:</b> yalnızca jeneratör bağlı değilken ve parça devreden ayrıyken ölç.' : '<b>Direnç:</b> yalnızca besleme kapalıyken ve parça devreden ayrıyken ölç.'])}`;
+    s += k === 'none' ? '<h3>Sıra</h3><p>Devreyi jeneratör çıkışı kapalıyken kur, bağlantıları kontrol et, sonra çıkışı aç. Parça değiştirmeden önce çıkışı kapat.</p>' : '<h3>Sıra</h3><p>Devreyi besleme kapalıyken kur. Beslemeyi en son tak, en önce çıkar. Parça değiştirmeden önce her seferinde kapat. Asistan yanında yokken açma.</p>';
+    s += '<p class="note">Kaynak: Deney 1–6 föylerindeki güvenlik ve bağlantı kuralları.' + (k === 'none' ? '' : ' TRACKING düğmeleri GW Instek GPS-x303 kılavuzundan. Cihazında uçların sırası farklı olabilir, üstündeki yazıya bak.') + '</p>'; return s.replace(/(\d) (V|mA|µA|MHz|kHz|Hz|Ω)(?![A-Za-z])/g, '$1\u00a0$2');
+  }
+  return { kind, html };
+});
+
 const REF={"e1hp":{"v":{"V_input":0,"V_series":0,"V_output":0},"ic":{},"gain":-3.265275660888512,"phase":2.8473120743375793,"cut":{"refDb":-3.2545459500614227,"refMag":0.6874999999914969,"refF":10000000,"fL":49.738836904558426,"fH":null},"vpp":3.4334080784258534},"e1bp100":{"v":{"V_input":0,"V_series":0,"V_middle":0,"V_output":0},"ic":{},"gain":-3.2557435853642427,"phase":0.05017613668581928,"cut":{"refDb":-3.2557401862521145,"refMag":0.6874054810676967,"refF":5248.074602497665,"fL":49.72755539464989,"fH":551294.0476731764},"vpp":3.4370041089981775},"e1bp1n":{"v":{"V_input":0,"V_series":0,"V_middle":0,"V_output":0},"ic":{},"gain":-3.267046215770089,"phase":-0.6532606960388728,"cut":{"refDb":-3.2664809303749918,"refMag":0.6865559787594041,"refF":1659.586907437544,"fL":49.62622822184614,"fH":55241.446141383334},"vpp":3.4325998901464705},"e1lp":{"v":{"V_input":0,"V_series":0,"V_output":0},"ic":{},"gain":-0.00001755670964416803,"phase":-0.11519984476492201,"cut":{"refDb":-1.7557510183553442e-11,"refMag":0.9999999999979786,"refF":1,"fL":null,"fH":497329.8017732646},"vpp":4.999989875679899},"e2":{"v":{"V_supply":15,"V_reference":1.3103229195954715,"V_emitter1":0.6203667933492777,"V_transfer":13.700143713658614,"V_emitter2":0.6251093833766309,"V_emitter3":14.379404716558513,"V_output":2.773943907319711,"V_emitter4":14.368246780794474,"V_emitter5":14.368246780794474},"ic":{"Q1":0.006180973349344598,"Q2":0.006232181276165584,"Q3":-0.006185836558753426,"Q4":-0.0063044179711814865,"Q5":-0.0063044179711814865},"sweep":{"220":2.773943907319711,"330":4.1520634936535155,"750":9.349532307915876,"820":10.204256115359904,"2200":14.56201611140077}},"e3bias":{"v":{"V_supply":15,"V_negative":-15,"V_reference":-14.149490956430943,"V_emitter4":-14.806247420608123,"V_tail":-0.7353305923850627,"V_emitter3":-14.801690183359947,"V_collector1":5.14557962561701,"V_emitter1":-0.6364643642240553,"V_output":5.14557962561701,"V_emitter2":-0.6364643642240553},"ic":{"Q4":0.0019306471713859458,"Q3":0.001977324563220156,"Q1":0.0009854420374383007,"Q2":0.0009854420374383007}},"e3single":{"v":{"V_supply":15,"V_negative":-15,"V_input":0,"V_reference":-14.149490956430943,"V_emitter4":-14.806247420608123,"V_tail":-0.7353305923850627,"V_emitter3":-14.801690183359947,"V_collector1":5.14557962561701,"V_emitter1":-0.6364643642240553,"V_output":5.14557962561701,"V_emitter2":-0.6364643642240553},"ic":{"Q4":0.0019306471713859458,"Q3":0.001977324563220156,"Q1":0.0009854420374383007,"Q2":0.0009854420374383007},"gain":31.59909499280127,"phase":-0.006572967383714636,"cut":{"refDb":31.59909499280127,"refMag":38.01497853848384,"refF":1000.0000000000074,"fL":null,"fH":9369839.180994473},"vpp":3.7917477069846064},"e3common":{"v":{"V_supply":15,"V_negative":-15,"V_input":0,"V_reference":-14.149490956430943,"V_emitter4":-14.806247420608123,"V_tail":-0.7353305923850627,"V_emitter3":-14.801690183359947,"V_collector1":5.14557962561701,"V_emitter1":-0.6364643642240553,"V_output":5.14557962561701,"V_emitter2":-0.6364643642240553},"ic":{"Q4":0.0019306471713859458,"Q3":0.001977324563220156,"Q1":0.0009854420374383007,"Q2":0.0009854420374383007},"gain":-36.162710401551955,"phase":179.89651805066708,"vpp":0.0015554731100362318},"e4ce":{"v":{"V_supply":15,"V_negative":-15,"V_input":0,"V_series":-5.18323479073664e-13,"V_base":-5.183234790737159,"V_collector":5.843007660103904,"V_emitter":-5.815522441483137,"V_output":5.843007660103845e-14},"ic":{"Q1":0.0009156992339895584},"gain":21.953892426379728,"phase":-174.49204876355265,"cut":{"refDb":21.98849032679561,"refMag":12.572583143879307,"refF":2691.534803926887,"fL":103.84428379863787,"fH":71265.36221135166},"vpp":1.2507955717335557},"e4casc":{"v":{"V_supply":15,"V_negative":-15,"V_input":0,"V_series":-5.200683329394918e-13,"V_base":-5.2006833293954395,"V_interstage":-0.6343525974527099,"V_emitter":-5.835349756965405,"V_collector":5.894864863891522,"V_base2":-0.0002941260750410484,"V_output":5.894864863891462e-14},"ic":{"Q1":0.000913454774361209,"Q2":0.0009105135136114819},"gain":21.773370218750536,"phase":-173.9898301009511,"cut":{"refDb":21.815346206556868,"refMag":12.324443277008353,"refF":6025.595860743506,"fL":101.88851640780395,"fH":350266.65270188457},"vpp":1.2253204050185484},"e5onset":{"v":{"V_gate":1.555,"V_drain":5},"ic":{},"onset":1.5549400550151833},"e5bias":{"v":{"V_supply":18,"V_gate":6.079470198675496,"V_drain":10.15209911406385,"V_source":4.394824496123887},"ic":{}},"e5cs":{"v":{"V_supply":18,"V_input":0,"V_series":6.079470198673437e-15,"V_gate":6.079470198673444,"V_drain":10.152099114067774,"V_source":4.394824496121869,"V_output":1.0152099114067763e-14},"ic":{},"gain":39.71446220625097,"phase":-170.57555006038248,"cut":{"refDb":39.81733330816286,"refMag":97.91893141892591,"refF":29176.28520551071,"fL":1756.9899124787441,"fH":487268.31459769927},"vpp":9.405965665580245},"e6c":{"v":{"V_supply":15,"V_input":0,"V_base1":2.626777011938746,"V_collector1":6.016397461272385,"V_emitter1":1.9751369457326744,"V_output":11.593934135010977,"V_emitter2":5.3615235758682855,"V_junction":4.874112341698421,"V_feedback":1.9751369457331265},"ic":{"Q1":0.0008934562459946468,"Q2":0.0010321411712096071},"gain":21.655626145607272,"phase":0.4699029844569249,"cut":{"refDb":21.655626145607272,"refMag":12.099886799144992,"refF":1995.2623149688118,"fL":18.382799711605273,"fH":1053787.0181623402},"vpp":2.4173537300316355},"e6d":{"v":{"V_supply":15,"V_input":0,"V_base1":2.626777011938237,"V_collector1":6.016397461276664,"V_emitter1":1.9751369457321795,"V_output":11.593934135004663,"V_emitter2":5.361523575872514,"V_junction":4.874112341702265},"ic":{"Q1":0.0008934562459916862,"Q2":0.0010321411712096071},"gain":28.57218048589752,"phase":0.8341703261944998,"cut":{"refDb":28.57218048589752,"refMag":26.829280392041635,"refF":1995.2623149688118,"fL":34.697000519193054,"fH":450223.0533215766},"vpp":5.2901165619682295},"e6l":{"v":{"V_supply":15,"V_input":0,"V_base1":2.626777011938645,"V_collector1":6.016397461279992,"V_emitter1":1.9751369457325958,"V_output":11.593934135017241,"V_emitter2":5.36152357587594,"V_junction":4.874112341705379,"V_feedback":1.975136945732503,"V_load1":5.7042155944282e-13,"V_load2":2.550665509703667e-14},"ic":{"Q1":0.0008934562459946468,"Q2":0.0010321411712096071},"gain":28.402342121127266,"phase":0.845026518267817,"cut":{"refDb":28.402342121127266,"refMag":26.30977330504559,"refF":1995.2623149688118,"fL":34.708498368648236,"fH":471197.89890302246},"vpp":5.176202318331409},"e6zc":{"v":{"V_supply":15,"V_S":0,"V_input":2.6267770119387196e-14,"V_base1":2.626777011938746,"V_collector1":6.016397461272385,"V_emitter1":1.9751369457326744,"V_output":11.593934135010977,"V_emitter2":5.3615235758682855,"V_junction":4.874112341698421,"V_feedback":1.9751369457331265},"ic":{"Q1":0.0008934562459946468,"Q2":0.0010321411712096071},"gain":-3.896832090823772,"phase":-0.1539063141096859,"zin":[17661.43645573582,-131.23537361641877],"vpp":0.1276992931594445},"e6zd":{"v":{"V_supply":15,"V_S":0,"V_input":2.6267770119382103e-14,"V_base1":2.626777011938237,"V_collector1":6.016397461276664,"V_emitter1":1.9751369457321795,"V_output":11.593934135004663,"V_emitter2":5.361523575872514,"V_junction":4.874112341702265},"ic":{"Q1":0.0008934562459916862,"Q2":0.0010321411712096071},"gain":-3.96396049470778,"phase":-0.2045740293674529,"zin":[17289.801832251855,-168.47917842429652],"vpp":0.1267167346761151}};
 {
   'use strict';
@@ -901,7 +970,7 @@ const REF={"e1hp":{"v":{"V_input":0,"V_series":0,"V_output":0},"ic":{},"gain":-3
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const store = { get(k) { try { return JSON.parse(localStorage.getItem('ee3012.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('ee3012.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
   const MODELS = { BC547B: 'BC547B (C-B-E)', BC556B: 'BC556B PNP (C-B-E)', '2N2222': '2N2222A Diotec (E-B-C)', P2N2222: 'P2N2222A (C-B-E)' }, SHOW = { '2N2222': '2N2222A', P2N2222: 'P2N2222A' };
-  const TABS = [['sema', 'Şema'], ['dc', 'Multimetre'], ['skop', 'Osiloskop'], ['bode', 'Bode'], ['tara', 'Tarama'], ['kur', 'Kurulum'], ['soru', 'Sorular']];
+  const TABS = [['sema', 'Şema'], ['dc', 'Multimetre'], ['skop', 'Osiloskop'], ['bode', 'Bode'], ['tara', 'Tarama'], ['kur', 'Kurulum'], ['cihaz', 'Cihazlar'], ['soru', 'Sorular']];
   const S = { id: 'e2', board: null, tool: null, pend: [], sel: -1, net: null, undo: [], redo: [], tab: 'sema', eng: 'js', bridge: false, opEng: 'js', opJs: null, run: 0, ctl: null, step: null, r: null, op: null, seq: 0, zoom: 1, dmm: null, drag: null, prev: null, coup: 'AC', sweep: null };
 
   /* ---------- simulation back ends ---------- */
@@ -996,19 +1065,34 @@ const REF={"e1hp":{"v":{"V_input":0,"V_series":0,"V_output":0},"ic":{},"gain":-3
       g = glow(hit) + q.map(z => lead(z, { x: m.x + Math.max(-22, Math.min(22, z.x - m.x)), y: m.y })).join('') + `<g transform="translate(${m.x} ${m.y})"><path d="${body}" fill="#1f2124" stroke="#000"/><path d="M-27 ${9 * s}H27" stroke="#777d84" stroke-width="2.5"/><text y="${up ? 14 : -6}" font-size="11" font-weight="600" text-anchor="middle" fill="#f1f1f1">${SHOW[p.model] || p.model}</text>${[...B.PINS[p.model]].map((k, n) => `<text x="${(n - 1) * 18 * s}" y="${up ? 2 : 6}" font-size="12" font-weight="700" text-anchor="middle" fill="#ffd21f">${k}</text>`).join('')}</g>`;
       lab = `<text x="${m.x - 32}" y="${m.y - 13 * s + 4}" font-size="13" font-weight="700" text-anchor="end" fill="#15171a" ${halo}>${esc(p.name)}</text>`;
     }
-    if (p.clip) { const c = p.clip, d = `M${a.x} ${a.y}C${a.x} ${a.y + (c.y - a.y) * .5} ${c.x} ${a.y + (c.y - a.y) * .55} ${c.x} ${c.y}`; hit = d; g = glow(d) + `<path d="${d}" stroke="#0006" stroke-width="5.5" fill="none"/><path d="${d}" stroke="${c.col}" stroke-width="3.6" fill="none"/><circle cx="${a.x}" cy="${a.y}" r="5.5" fill="${c.col}" stroke="#0008"/><rect x="${c.x - c.w / 2}" y="${c.y - 13}" width="${c.w}" height="26" rx="5" fill="${c.col}" stroke="${sel ? '#ff4f00' : '#0008'}" stroke-width="${sel ? 3 : 1}"/><text x="${c.x}" y="${c.y + 5}" font-size="13" font-weight="700" text-anchor="middle" fill="${c.ink}">${esc(c.txt)}</text>`; }
+    if (p.clip) {
+      const c = p.clip, g0 = c.gh ? c.g : 0, sx = c.x - g0 / 2, l = c.x - c.w / 2, d = `M${a.x} ${a.y}C${a.x} ${a.y + (c.y - a.y) * .5} ${sx} ${a.y + (c.y - a.y) * .55} ${sx} ${c.y}`; hit = d;
+      g = glow(d) + returnLead(c) + `<path d="${d}" stroke="#0006" stroke-width="5.5" fill="none"/><path d="${d}" stroke="${c.col}" stroke-width="3.6" fill="none"/><circle cx="${a.x}" cy="${a.y}" r="5.5" fill="${c.col}" stroke="#0008"/><rect x="${l}" y="${c.y - 13}" width="${c.w}" height="26" rx="5" fill="${c.col}" stroke="${sel ? '#ff4f00' : '#0008'}" stroke-width="${sel ? 3 : 1}"/>${g0 ? `<path d="M${l + c.w - g0} ${c.y - 13}h${g0 - 5}a5 5 0 0 1 5 5v16a5 5 0 0 1 -5 5h${5 - g0}z" fill="#23262a"/><text x="${l + c.w - g0 / 2}" y="${c.y + 5}" font-size="12" font-weight="700" text-anchor="middle" fill="#fff">GND</text>` : ''}<text x="${sx}" y="${c.y + 5}" font-size="13" font-weight="700" text-anchor="middle" fill="${c.ink}">${esc(c.txt)}</text>`;
+    }
     const ends = at ? '' : Q.map((q, k) => { return `<circle data-end="${k}" cx="${q.x}" cy="${q.y}" r="${sel ? 9 : 8}" fill="${sel ? '#ff4f00' : 'transparent'}" fill-opacity="${sel ? .85 : 0}" pointer-events="all"/>`; }).join('');
     return `<g data-p="${i}"${sel ? ' class="sel"' : ''} opacity="${S.step !== null && S.order && S.order.indexOf(p.name) >= S.step ? .1 : 1}">${g}<path d="${hit}" stroke="transparent" stroke-width="24" fill="none" pointer-events="stroke"/>${lab}${ends}</g>`;
   }
+  /* The return lead of a probe or generator. A drawing only: the model already ties it to GND. */
+  function returnLead(c) {
+    if (!c.gh) return ''; const h = B.pos(c.gh), x = c.x + c.w / 2 - c.g / 2, dn = h.y > c.y, y = h.y + (dn ? -20 : 20), d = `M${x} ${c.y}C${x} ${c.y + (y - c.y) * .6} ${h.x} ${y - (y - c.y) * .5} ${h.x} ${y}`;
+    return `<g pointer-events="none"><path d="${d}" stroke="#fff" stroke-opacity=".6" stroke-width="6" fill="none"/><path d="${d}" stroke="#23262a" stroke-width="3.6" fill="none"/><path d="M${h.x - 5} ${y}h10l-2.5 ${dn ? 19 : -19}h-5z" fill="#23262a" stroke="#fff" stroke-opacity=".7"/></g>`;
+  }
+  /* Nearest free GND rail hole to the flag, away from red-rail jumpers and other black clips. */
+  function gndHole(x, top, used) {
+    let best = null, bd = 1e9; if (S.r) for (const r of top ? ['T-', 'B-'] : ['B-', 'T-']) { if (S.r.netAt(r + 3) !== '0') continue; for (let c = 3; c <= 61; c++) { const h = r + c; if (used.includes(h) || !free(h)) continue; const d = Math.abs(B.pos(h).x - x) + (B.valid(r[0] + '+' + c) && taken(r[0] + '+' + c) ? 50 : 0); if (d < bd) { bd = d; best = h; } } if (best) break; }
+    return best;
+  }
+  const returns = p => p.t === 'GEN' || p.t === 'CH';
   function clipOf(p, q) {
     const top = q.y < 270, txt = p.t === 'PSU' ? `${p.name} ${p.value > 0 ? '+' : p.value < 0 ? '−' : ''}${Math.abs(p.value)} V` : p.t === 'GEN' ? 'Jeneratör' : p.t === 'GND' ? 'GND (COM)' : p.name, col = p.t === 'PSU' ? (p.value < 0 ? '#2461d6' : '#d3202a') : p.t === 'GND' ? '#23262a' : p.t === 'GEN' ? '#f07d14' : p.name === 'CH1' ? '#ffd21f' : '#3fd2ff';
-    const c = { x: q.x + (p.t === 'CH' && q.y > 170 && q.y < 270 && q.x > 300 ? 84 : 0), y: top ? 24 : 516, w: txt.length * 7.6 + 16, txt, col, ink: p.t === 'CH' || p.t === 'GEN' ? '#15171a' : '#fff' };
+    const c = { k: q.x - (q.y < 110 || q.y > 430 ? 60 : 0), x: q.x + (p.t === 'CH' && q.y > 170 && q.y < 270 && q.x > 300 ? 84 : 0), y: top ? 24 : 516, g: returns(p) ? 40 : 0, w: txt.length * 7.6 + 16 + (returns(p) ? 40 : 0), txt, col, ink: p.t === 'CH' || p.t === 'GEN' ? '#15171a' : '#fff' };
     Object.defineProperty(p, 'clip', { value: c, configurable: true, enumerable: false }); return c;
   }
   const isClip = p => ['PSU', 'GND', 'GEN', 'CH'].includes(p.t);
   function clips() {
     const T = { top: [], bot: [] }; for (const p of S.board.parts) { delete p.clip; if (isClip(p)) { const c = clipOf(p, B.pos(p.h[0])); T[c.y < 270 ? 'top' : 'bot'].push(c); } }
-    for (const k in T) { let x = 8; for (const c of T[k].sort((a, b) => a.x - b.x)) { c.x = Math.max(c.x, x + c.w / 2); x = c.x + c.w / 2 + 7; } }
+    for (const k in T) { let x = 8; for (const c of T[k].sort((a, b) => a.k - b.k)) { c.x = Math.max(c.x, x + c.w / 2); x = c.x + c.w / 2 + 7; } }
+    const used = []; for (const k in T) for (const c of T[k]) if (c.g) { c.gh = gndHole(c.x + c.w / 2 - c.g / 2, k === 'top', used); if (c.gh) used.push(c.gh); } S.clipEnd = T.bot.reduce((m, c) => Math.max(m, c.x + c.w / 2), 0);
   }
   function sides() {
     const box = S.board.parts.filter(p => p.t !== 'W' && p.h.length > 1).map(p => { const q = p.h.map(B.pos), x = q.reduce((a, z) => a + z.x, 0) / q.length, y = q.reduce((a, z) => a + z.y, 0) / q.length, r = p.t === 'C' && p.pol ? 16 : p.h.length > 2 ? 28 : 9, v = Math.abs(q[1].y - q[0].y) > Math.abs(q[1].x - q[0].x); return { p, x, y, v, a: v ? x - r : x - 24, b: v ? x + r : x + 24, t: v ? y - 24 : y - 16, u: v ? y + 24 : y + 16 }; }), put = [], at = (c, s) => { const w = 42, o = c.p.t === 'C' && c.p.pol ? 19 : 12; return s > 0 ? [c.x + o, c.x + o + w] : [c.x - o - w, c.x - o]; };
@@ -1026,16 +1110,21 @@ const REF={"e1hp":{"v":{"V_input":0,"V_series":0,"V_output":0},"ic":{},"gain":-3
     let hl = ''; if (S.net && S.r) { for (let c = 1; c <= B.COLS; c++) for (const r of ['j', 'a']) { const h = r + c; if (S.r.netAt(h) === S.net) hl += `<rect x="${B.pos(h).x - 9}" y="${r === 'j' ? 151 : 291}" width="18" height="98" rx="8"/>`; } for (const r of B.RAILS) if (S.r.netAt(r + '3') === S.net) hl += `<rect x="76" y="${B.ROWY[r] - 9}" width="${W - 130}" height="18" rx="8"/>`; }
     $('#b1').innerHTML = hl;
   }
+  /* Says what the bottom minus rail is, because probes clipped there by mistake short -15 V to earth. */
+  function railNote() {
+    const n = S.r && S.r.netAt('B-3'), neg = n && n !== '0' && S.board.parts.find(p => p.t === 'PSU' && p.value < 0 && S.r.netAt(p.h[0]) === n), t = neg ? `Alt − ray ${neg.value} V, GND değil.`.replace('-', '−') : n === '0' ? 'Alt − ray da GND, üst − raya kabloyla bağlı.' : '';
+    return t ? `<text x="${Math.max(60, (S.clipEnd || 0) + 14)}" y="521" font-size="15" font-weight="600" fill="#fff">${t}</text>` : '';
+  }
   function drawParts() {
     const P = S.board.parts, d = S.drag && S.drag.live && !S.drag.add ? S.drag : null, ord = P.map((p, i) => [i === S.sel ? 3 : p.t === 'W' ? 0 : p.clip ? 2 : 1, i]).sort((a, b) => a[0] - b[0]);
-    $('#b2').innerHTML = ord.map(o => d && d.i === o[1] ? '' : partSvg(P[o[1]], o[1])).join('') + (d ? `<g opacity="${d.out ? .3 : 1}">${partSvg(P[d.i], d.i, d.q)}</g>` : '');
+    $('#b2').innerHTML = railNote() + ord.map(o => d && d.i === o[1] ? '' : partSvg(P[o[1]], o[1])).join('') + (d ? `<g opacity="${d.out ? .3 : 1}">${partSvg(P[d.i], d.i, d.q)}</g>` : '');
   }
   const ring = (h, ok) => { const q = B.pos(h); return `<circle cx="${q.x}" cy="${q.y}" r="9" fill="${ok ? '#19b37d' : '#e0263a'}" fill-opacity=".45" stroke="${ok ? '#0b8f60' : '#e0263a'}" stroke-width="2.5"/>`; };
   function drawOver() {
     let s = ''; const v = S.drag && S.drag.live ? S.drag : S.prev;
     for (const h of S.pend) s += ring(h, true);
     if (S.dmm) S.dmm.forEach((h, k) => { const q = B.pos(h); s += `<circle cx="${q.x}" cy="${q.y}" r="8" fill="${k ? '#23262a' : '#d3202a'}" stroke="#fff" stroke-width="2"/>`; });
-    if (v) { if (v.p && v.q) { if (isClip(v.p)) clipOf(v.p, v.q[0]); s += `<g opacity=".72">${partSvg(v.p, -2, v.q)}</g>`; } for (const h of v.near || []) if (h) s += ring(h, !!v.tgt); }
+    if (v) { if (v.p && v.q) { if (isClip(v.p)) { const c = clipOf(v.p, v.q[0]); if (c.g) c.gh = gndHole(c.x + c.w / 2 - c.g / 2, c.y < 270, []); } s += `<g opacity=".72">${partSvg(v.p, -2, v.q)}</g>`; } for (const h of v.near || []) if (h) s += ring(h, !!v.tgt); }
     $('#b3').innerHTML = s;
   }
   /* Floating actions next to the selected part. */
@@ -1146,7 +1235,7 @@ const REF={"e1hp":{"v":{"V_input":0,"V_series":0,"V_output":0},"ic":{},"gain":-3
   }
   /* The built-in engine draws first; LTspice then replaces it, or the page says why it could not. */
   async function drawPanel() {
-    const run = ++S.run, k = S.tab, dc = k === 'sema' || k === 'dc', f = { sema: pSema, dc: pDc, skop: pSkop, bode: pBode, tara: pTara, kur: pKur, soru: pSoru }[k];
+    const run = ++S.run, k = S.tab, dc = k === 'sema' || k === 'dc', f = { sema: pSema, dc: pDc, skop: pSkop, bode: pBode, tara: pTara, kur: pKur, cihaz: pCihaz, soru: pSoru }[k];
     if (S.ctl) S.ctl.abort(); S.ctl = new AbortController(); bar();
     const a = await f(run, 'js'); if (S.eng !== 'lt' || !a || !live(run)) return;
     if (dc && S.opEng === 'lt') return bar('ok'); bar('run');
@@ -1273,19 +1362,25 @@ const REF={"e1hp":{"v":{"V_input":0,"V_series":0,"V_output":0},"ic":{},"gain":-3
 
   function steps() { const P = S.board.parts, k = p => ({ GND: 1, PSU: 2, GEN: 3, CH: 4 })[p.t] || 0; return P.map((p, i) => [k(p), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => P[x[1]]); }
   const hole = h => { const s = B.split(h); return B.RAILS.includes(s.row) ? `${s.row[0] === 'T' ? 'üst' : 'alt'} ${s.row[1] === '+' ? '+' : '−'} ray (${s.col})` : h; };
+  const ret = p => p.clip && p.clip.gh ? `<br><span class="note">siyah ucu GND: ${hole(p.clip.gh)}</span>` : '<br><span class="note">siyah ucu GND rayına</span>';
   function stepText(p) {
     const h = p.h.map(hole); if (p.t === 'W') return `<b>Kablo</b> ${h[0]} – ${h[1]}`;
     if (p.t === 'R') return `<b>${esc(p.name)}</b> ${fmt(p.value).trim()}Ω <span class="bands">${bandCols(p.value).map(c => `<i style="background:${c}"></i>`).join('')}</span><br>${h[0]} – ${h[1]} <span class="note">${bandText(p.value)}</span>`;
     if (p.t === 'C') return `<b>${esc(p.name)}</b> ${fmt(p.value)}F${p.pol ? '' : ` <span class="note">kod ${capCode(p.value)}</span>`}<br>${p.pol ? `+ ucu ${h[0]}, − ucu ${h[1]}` : `${h[0]} – ${h[1]}`}`;
     if (p.t === 'Q' || p.t === 'M') { const up = B.pos(p.h[0]).x > B.pos(p.h[2]).x; return `<b>${esc(p.name)}</b> ${SHOW[p.model] || p.model}, düz yüzü ${up ? 'karşıya' : 'sana'} bakacak<br>${[...B.PINS[p.model]].map((k, i) => `${k} ${h[i]}`).join(', ')}`; }
-    if (p.t === 'AMM') return `<b>Ampermetre</b> seri: ${h[0]} – ${h[1]}`; if (p.t === 'PSU') return `<b>${esc(p.name)}</b> ${p.value} V: ${h[0]}`; if (p.t === 'GND') return `<b>GND</b> kaynakların ortak ucu, jeneratör ve prob toprağı: ${h[0]}`; if (p.t === 'GEN') return `<b>Jeneratör</b> ${fmt(2 * p.amp)}Vpp, ${fmt(p.freq)}Hz, ofset 0: ${h[0]}`; return `<b>${esc(p.name)}</b> prob ×10: ${h[0]}`;
+    if (p.t === 'AMM') return `<b>Ampermetre</b> seri: ${h[0]} – ${h[1]}`; if (p.t === 'PSU') return `<b>${esc(p.name)}</b> ${p.value < 0 ? '−' : '+'}${Math.abs(p.value)} V: ${h[0]}${p.value < 0 ? '<br><span class="note">kaynağın CH2 − ucu</span>' : ''}`; if (p.t === 'GND') return `<b>GND</b> ${h[0]}<br><span class="note">${Bench.kind(S.id, S.board.parts) === 'dual' ? 'kaynağın ortak ucu: CH1 − ile CH2 + birleşimi' : Bench.kind(S.id, S.board.parts) === 'none' ? 'jeneratör ve probların siyah uçları' : 'kaynağın − ucu'}</span>`; if (p.t === 'GEN') return `<b>Jeneratör</b> ${fmt(2 * p.amp)}Vpp, ${fmt(p.freq)}Hz, ofset 0: ${h[0]}${ret(p)}`; return `<b>${esc(p.name)}</b> prob ×10: ${h[0]}${ret(p)}`;
   }
   function pKur() {
     const st = steps(), done = store.get('done.' + S.id) || [], g = Guide[preset().exp]; S.order = st.map(p => p.name);
-    panel.innerHTML = `<h2>Kurulum sırası</h2><ul class="tips">${g.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul><div class="row"><label>Adım adım göster <input type="range" id="k-step" min="0" max="${st.length}" value="${S.step === null ? st.length : S.step}"></label><span class="note" id="k-n">${S.step === null ? 'hepsi' : S.step + ' / ' + st.length}</span></div><ol class="steps">${st.map((p, i) => `<li data-s="${i}" class="${S.board.parts[S.sel] === p ? 'on' : ''}"><input type="checkbox" id="k-${esc(p.name)}" data-done="${esc(p.name)}" ${done.includes(p.name) ? 'checked' : ''} aria-label="${esc(p.name)} takıldı"><div class="t" data-part="${esc(p.name)}">${stepText(p)}</div></li>`).join('')}</ol>`;
+    panel.innerHTML = `<h2>Kurulum sırası</h2><ul class="tips">${g.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p><button type="button" data-tab="cihaz">Kaynak, jeneratör ve problar nasıl bağlanır?</button></p><div class="row"><label>Adım adım göster <input type="range" id="k-step" min="0" max="${st.length}" value="${S.step === null ? st.length : S.step}"></label><span class="note" id="k-n">${S.step === null ? 'hepsi' : S.step + ' / ' + st.length}</span></div><ol class="steps">${st.map((p, i) => `<li data-s="${i}" class="${S.board.parts[S.sel] === p ? 'on' : ''}"><input type="checkbox" id="k-${esc(p.name)}" data-done="${esc(p.name)}" ${done.includes(p.name) ? 'checked' : ''} aria-label="${esc(p.name)} takıldı"><div class="t" data-part="${esc(p.name)}">${stepText(p)}</div></li>`).join('')}</ol>`;
+  }
+  function pCihaz() {
+    const P = B.make(S.id).parts, k = Bench.kind(S.id, P), pos = P.find(p => p.t === 'PSU' && p.value > 0), ge = P.find(p => p.t === 'GEN'), live = S.board.parts.filter(returns), show = live.length ? live : P.filter(returns), per = ge ? 1 / ge.freq : 0;
+    const cur = S.op && !S.issues.length ? S.board.parts.filter(p => p.t === 'PSU' && S.op.i[p.name] !== undefined).map(p => `${esc(p.name)} için ${(Math.abs(S.op.i[p.name]) * 1e3).toFixed(1)} mA`).join(', ') : '';
+    panel.innerHTML = Bench.html(k, { title: esc(preset().name), fet: preset().exp === 5, sweep: [1, 4, 5, 6].includes(preset().exp), v: pos ? pos.value : 0, cur, gen: ge && { vpp: fmt(2 * ge.amp) + 'Vpp', f: fmt(ge.freq) + 'Hz', T: fmt(per) + 's' }, leads: show.map(p => ({ name: p.t === 'GEN' ? 'Jeneratör' : esc(p.name) + ' probu', ch: p.t === 'CH', sig: hole(p.h[0]), gnd: p.clip && p.clip.gh ? hole(p.clip.gh) : 'üst − ray' })) });
   }
   function pSoru() {
-    const g = Guide[preset().exp]; panel.innerHTML = `<h2>${esc(g.title)}: muhtemel sorular</h2><p class="note">Sorular föylerin "Review questions" bölümünden ve prelab adımlarından. Önce kendin cevapla, sonra aç.</p>${g.qa.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}<h3>LTspice</h3><p>Breadboard'daki devrenin netlist'i:</p><div class="row"><button type="button" data-act="copy">Netlisti kopyala</button><button type="button" data-act="open" ${S.bridge ? '' : 'disabled'}>LTspice penceresinde aç</button><span id="copied" class="note" role="status"></span></div>${S.bridge ? '' : '<p class="note">LTspice motoru, bilgisayarda LTspice-ile-baslat.bat ile açınca çalışır.</p>'}`;
+    const g = Guide[preset().exp]; panel.innerHTML = `<h2>${esc(g.title)}: muhtemel sorular</h2><p class="note">Sorular föylerin "Review questions" bölümünden, prelab adımlarından ve bağlantı kurallarından. Önce kendin cevapla, sonra aç.</p>${g.qa.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}<h3>LTspice</h3><p>Breadboard'daki devrenin netlist'i:</p><div class="row"><button type="button" data-act="copy">Netlisti kopyala</button><button type="button" data-act="open" ${S.bridge ? '' : 'disabled'}>LTspice penceresinde aç</button><span id="copied" class="note" role="status"></span></div>${S.bridge ? '' : '<p class="note">LTspice motoru, bilgisayarda LTspice-ile-baslat.bat ile açınca çalışır.</p>'}`;
   }
 
   /* ---------- actions ---------- */
